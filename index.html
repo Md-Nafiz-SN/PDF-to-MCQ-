@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="bn">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Auto PDF MCQ Detector & Wrong Answer Review</title>
+  <title>Admission MCQ Exam (45s)</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <style>
     :root {
@@ -26,7 +26,7 @@
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      padding: clamp(0.6rem, 2.5vw, 1.75rem);
+      padding: clamp(0.65rem, 2.5vw, 1.75rem);
     }
     .container {
       width: 100%;
@@ -39,7 +39,7 @@
     }
     h2 {
       margin: 0 0 0.4rem 0;
-      font-size: clamp(1.2rem, 3vw, 1.7rem);
+      font-size: clamp(1.25rem, 3vw, 1.75rem);
     }
     .upload-box {
       border: 2px dashed #475569;
@@ -65,7 +65,7 @@
       font-weight: 700;
       color: var(--accent);
       margin-bottom: 0.6rem;
-      font-size: 1rem;
+      font-size: 1.02rem;
     }
     .limit-group, .uni-group {
       display: flex;
@@ -77,11 +77,12 @@
       background: #1e293b;
       color: var(--text);
       border: 1.5px solid #475569;
-      padding: 0.45rem 0.88rem;
+      padding: 0.48rem 0.9rem;
       border-radius: 8px;
       font-size: clamp(0.84rem, 2vw, 0.92rem);
       font-weight: 600;
       cursor: pointer;
+      transition: 0.15s ease;
     }
     .chip-btn:hover { border-color: var(--accent); }
     .chip-btn.active {
@@ -91,7 +92,7 @@
     }
     .custom-limit {
       width: 120px;
-      padding: 0.45rem 0.65rem;
+      padding: 0.48rem 0.65rem;
       border-radius: 8px;
       border: 1.5px solid #475569;
       background: #1e293b;
@@ -107,26 +108,29 @@
       font-weight: 700;
       border-radius: 8px;
       cursor: pointer;
+      transition: 0.15s ease;
     }
+    .primary-btn:hover:not(:disabled) { filter: brightness(1.08); }
     .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .hud {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
       align-items: center;
       gap: 0.5rem;
       margin-bottom: 0.75rem;
       font-weight: 600;
+      font-size: 0.95rem;
     }
-    .hud-right { justify-self: end; }
+    .hud-item-right { justify-self: end; }
     @media (max-width: 560px) {
-      .hud-right { justify-self: start; }
+      .hud-item-right { justify-self: start; }
     }
     .badge {
       background: #0f172a;
-      padding: 0.28rem 0.7rem;
+      padding: 0.3rem 0.7rem;
       border-radius: 999px;
-      font-size: 0.82rem;
+      font-size: 0.84rem;
       border: 1px solid #475569;
       color: var(--accent);
       display: inline-block;
@@ -158,30 +162,17 @@
       background: var(--accent);
       transition: width 1s linear, background-color 0.3s;
     }
-
-    .q-box {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: clamp(0.9rem, 2.5vw, 1.3rem);
-      margin-bottom: 1.1rem;
-    }
-    .q-title-text {
-      font-size: clamp(1.02rem, 2.5vw, 1.25rem);
-      font-weight: 700;
-      line-height: 1.5;
-      margin: 0 0 0.75rem 0;
-    }
     .q-img-wrap {
       display: block;
       width: 100%;
-      max-height: 62vh;
+      max-height: 70vh;
       overflow: auto;
-      background: #020617;
+      background: #ffffff;
       border-radius: 10px;
-      padding: 0.6rem;
+      padding: clamp(0.5rem, 2vw, 1rem);
+      margin-bottom: 1.15rem;
       text-align: center;
-      border: 1px solid #334155;
+      border: 2px solid #475569;
     }
     #questionImg {
       display: block;
@@ -190,14 +181,15 @@
       height: auto;
       margin: 0 auto;
     }
-
     .options-list {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 0.65rem;
     }
     @media (max-width: 640px) {
-      .options-list { grid-template-columns: 1fr; }
+      .options-list {
+        grid-template-columns: 1fr;
+      }
     }
     .option-btn {
       width: 100%;
@@ -207,7 +199,7 @@
       border: 2px solid var(--border);
       padding: 0.82rem 1rem;
       border-radius: 10px;
-      font-size: 0.96rem;
+      font-size: 0.98rem;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -220,29 +212,30 @@
       background: rgba(34, 197, 94, 0.22);
       border-color: var(--correct);
       color: #86efac;
+      animation: bounceCorrect 0.55s ease;
     }
     .option-btn.wrong {
       background: rgba(239, 68, 68, 0.22);
       border-color: var(--wrong);
       color: #fca5a5;
+      animation: shakeWrong 0.45s ease;
     }
-
     .feedback-banner {
       margin-top: 1rem;
-      padding: 0.85rem 1rem;
+      padding: 0.8rem;
       border-radius: 10px;
       font-weight: 700;
+      text-align: center;
       display: none;
-      line-height: 1.5;
     }
     .feedback-banner.show { display: block; }
     .feedback-banner.ok {
-      background: rgba(34, 197, 94, 0.18);
+      background: rgba(34, 197, 94, 0.2);
       color: #4ade80;
       border: 1px solid var(--correct);
     }
     .feedback-banner.bad {
-      background: rgba(239, 68, 68, 0.18);
+      background: rgba(239, 68, 68, 0.2);
       color: #f87171;
       border: 1px solid var(--wrong);
     }
@@ -286,16 +279,16 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 0.5rem;
-      margin-bottom: 0.65rem;
+      margin-bottom: 0.75rem;
       font-size: 0.9rem;
     }
     .wrong-q-img-box {
-      background: #020617;
+      background: #ffffff;
       border-radius: 8px;
-      padding: 0.5rem;
+      padding: 0.6rem;
       text-align: center;
-      margin: 0.65rem 0;
-      max-height: 55vh;
+      margin-bottom: 0.75rem;
+      max-height: 60vh;
       overflow: auto;
     }
     .wrong-q-img-box img {
@@ -343,6 +336,19 @@
       margin-bottom: 0.25rem;
     }
 
+    @keyframes bounceCorrect {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.03); }
+      70% { transform: scale(0.99); }
+      100% { transform: scale(1); }
+    }
+    @keyframes shakeWrong {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
     @keyframes pulseWarn {
       from { transform: scale(1); }
       to { transform: scale(1.07); }
@@ -353,14 +359,12 @@
 <body>
   <div class="container">
     <div id="uploadScreen">
-      <h2>Auto PDF MCQ Detector (উত্তর ছাড়া কুইজ)</h2>
-      <p style="color: var(--muted); margin-top: 0;">
-        PDF আপলোড করলে অটোমেটিক প্রশ্নগুলো ডিটেক্ট হবে (সমাধান/উত্তর আগে দেখাবে না) এবং কুইজ শেষে ভুল উত্তরগুলো ব্যাখ্যা সহ দেখাবে।
-      </p>
+      <h2>PDF Admission MCQ Setup</h2>
+      <p style="color: var(--muted); margin-top: 0;">PDF আপলোড করুন — ইউনিভার্সিটি ও প্রশ্ন সংখ্যা (৬০ / ১০০ / সব) বেছে নিয়ে মোবাইল বা কম্পিউটার থেকে ৪৫ সেকেন্ডের এক্সাম দিন।</p>
 
       <div class="upload-box">
         <input type="file" id="pdfInput" class="file-input" accept="application/pdf" /><br /><br />
-        <button class="primary-btn" id="loadBtn" onclick="loadPDF()">Scan & Detect MCQs</button>
+        <button class="primary-btn" id="loadBtn" onclick="loadPDF()">Scan PDF</button>
         <p id="statusMsg" style="margin-top: 0.75rem; color: #38bdf8; word-break: break-word;"></p>
       </div>
 
@@ -378,7 +382,7 @@
 
         <div style="margin-top: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
           <span id="matchedInfo" style="color: var(--muted); font-size: 0.95rem;"></span>
-          <button class="primary-btn" id="startQuizBtn" onclick="startConfiguredQuiz()">Start Quiz (45s)</button>
+          <button class="primary-btn" id="startQuizBtn" onclick="startConfiguredQuiz()">Start 45s Quiz</button>
         </div>
       </div>
     </div>
@@ -388,17 +392,14 @@
         <span id="qCounter">Question 1 / 1</span>
         <span><span class="badge" id="qUniBadge">ALL</span></span>
         <span>Score: <strong id="scoreDisplay">0</strong></span>
-        <span class="hud-right"><span class="timer-pill" id="timerText">45s</span></span>
+        <span class="hud-item-right"><span class="timer-pill" id="timerText">45s</span></span>
       </div>
       <div class="progress-track">
         <div class="progress-fill" id="timerBar"></div>
       </div>
 
-      <div class="q-box">
-        <p class="q-title-text" id="questionText"></p>
-        <div class="q-img-wrap">
-          <img id="questionImg" alt="Detected PDF Question" />
-        </div>
+      <div class="q-img-wrap">
+        <img id="questionImg" alt="PDF Question Block" />
       </div>
 
       <div class="options-list" id="optionsGrid"></div>
@@ -406,13 +407,14 @@
     </div>
 
     <div id="endScreen" class="hidden" style="text-align: center;">
-      <h2>Quiz Complete!</h2>
-      <p id="finalStats" style="margin: 1.1rem 0; font-size: 1.05rem;"></p>
+      <h2>Session Complete!</h2>
+      <p id="finalStats" style="margin: 1.15rem 0; font-size: 1.05rem;"></p>
       <button class="primary-btn" onclick="location.reload()">New PDF / Setup</button>
 
+      <!-- ভুল উত্তরসমূহ ও ব্যাখ্যা সেকশন -->
       <div id="wrongReviewSection" class="wrong-review-section">
         <div class="wrong-review-header">
-          <h3 class="wrong-review-title">ভুল উত্তর ও ব্যাখ্যা (Wrong Answers & Explanations)</h3>
+          <h3 class="wrong-review-title">ভুল উত্তর ও ব্যাখ্যা (Wrong Answers Review)</h3>
           <span class="badge" id="wrongCountBadge">0 Wrong</span>
         </div>
         <div id="wrongAnswersList"></div>
@@ -423,25 +425,22 @@
   <script>
     const QUESTION_TIME = 45;
     const UNI_PATTERNS = [
-      ["DU", /\bDU(?:-7Clg|[-\s]?A|[-\s]?B|[-\s]?C)?\b/i],
-      ["JU", /\bJU(?:-[A-Z])?\b/i],
+      ["DU", /\bDU(?:-7Clg)?\b/i],
       ["GST", /\bGST\b/i],
-      ["RU", /\bRU(?:-[A-Z])?\b/i],
-      ["CU", /\bCU(?:-[A-Z])?\b/i],
+      ["RU", /\bRU\b/i],
+      ["CU", /\bCU\b/i],
       ["JnU", /\bJnU\b/i],
       ["KU", /\bKU\b/i],
-      ["KUET", /\bKUET\b/i],
       ["IU", /\bIU\b/i],
       ["CoU", /\bCoU\b/i],
       ["BAU", /\bBAU\b/i],
       ["SUST", /\bSUST\b/i],
       ["JUST", /\bJUST\b/i],
-      ["HSTU", /\bHSTU\b/i],
-      ["BSMRSTU", /\bBSMRSTU\b/i],
+      ["MBSTU", /\bMBSTU\b/i],
+      ["BSFMSTU", /\bBSFMSTU\b/i],
       ["PSTU", /\bPSTU\b/i],
-      ["Agri", /\b(?:Agri\.?\s*Guccho|Cluster\s*Agri|Agri|SAU|CVASU)\b/i],
+      ["Agri", /\b(?:Agri\.?\s*Guccho|Cluster\s*Agri|Agri)\b/i],
       ["BUTex", /\bBUTex\b/i],
-      ["MAT", /\b(?:MAT|DAT|AFMC)\b/i],
     ];
 
     let allQuestions = [];
@@ -457,45 +456,49 @@
     let timerId = null;
     let locked = false;
 
+    function bnToEnDigits(str) {
+      const map = { "০": "0", "১": "1", "২": "2", "৩": "3", "৪": "4", "৫": "5", "৬": "6", "৭": "7", "৮": "8", "৯": "9" };
+      return str.replace(/[০-৯]/g, d => map[d]);
+    }
+
     function detectUniversities(text) {
       const found = UNI_PATTERNS.filter(([, re]) => re.test(text)).map(([name]) => name);
       return found.length ? found : ["Other"];
     }
 
-    function parseAnswerLetter(text) {
-      const m = text.match(/উত্তর\s*[:\-]?\s*([A-Ea-eক-ঘ১-৫])/i) || text.match(/\b(?:ans(?:wer)?)\s*[:\-]?\s*([A-Ea-e1-5])\b/i);
-      if (!m) return null;
-      const ch = m[1].toUpperCase();
-      const map = { "A": 0, "ক": 0, "1": 0, "B": 1, "খ": 1, "2": 1, "C": 2, "গ": 2, "3": 2, "D": 3, "ঘ": 3, "4": 3, "E": 4, "5": 4 };
-      return map[ch] !== undefined ? map[ch] : null;
+    function detectAnswerIndexFromBlock(blockText) {
+      // PDF-এ উত্তর লেখা থাকলে যেমন: "Ans: B" বা "উত্তর: খ" বা "Answer: C" খুঁজবে
+      const match = blockText.match(/(?:ans(?:wer)?|উত্তর)\s*[:\-]?\s*\(?([A-Da-dক-ঘ১-৪])\)?/i);
+      if (!match) return 0;
+      const token = match[1].toUpperCase();
+      if (["A", "ক", "1"].includes(token)) return 0;
+      if (["B", "খ", "2"].includes(token)) return 1;
+      if (["C", "গ", "3"].includes(token)) return 2;
+      if (["D", "ঘ", "4"].includes(token)) return 3;
+      return 0;
     }
 
-    function extractOptionsFromLines(lines) {
-      const opts = [];
-      for (const line of lines) {
-        const clean = line.trim();
-        // Match lines starting with A/B/C/D or ক/খ/গ/ঘ
-        const m = clean.match(/^(?:[A-Da-dক-ঘ])(?:\s+|$|\)|\.|\-)(.*)$/);
-        if (m) {
-          const val = (m[1] || "").trim() || clean;
-          opts.push(val);
-        }
-      }
-      if (opts.length >= 4) return opts.slice(0, 4);
-      return ["Option A", "Option B", "Option C", "Option D"];
+    function cropCanvasToDataURL(sourceCanvas, x, y, w, h) {
+      const cx = Math.max(0, Math.floor(x));
+      const cy = Math.max(0, Math.floor(y));
+      const cw = Math.max(1, Math.min(sourceCanvas.width - cx, Math.floor(w)));
+      const ch = Math.max(1, Math.min(sourceCanvas.height - cy, Math.floor(h)));
+      const c = document.createElement("canvas");
+      c.width = cw;
+      c.height = ch;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.drawImage(sourceCanvas, cx, cy, cw, ch, 0, 0, cw, ch);
+      return c.toDataURL("image/jpeg", 0.88);
     }
 
-    function extractQuestionTitle(lines, pageNum) {
-      for (const raw of lines) {
-        const line = raw.trim();
-        if (!line) continue;
-        if (/^(?:ACS|SAKIB|CHEMISTRY|MCQ|সমাধান|উত্তর|রসায়ন ১ম পত্র)/i.test(line)) continue;
-        if (/^(?:[A-Da-dক-ঘ])(?:\s|$|\)|\.|\-)/.test(line)) continue;
-        if (line.includes("?") || line.includes("কোনটি") || line.includes("কত") || line.includes("—") || line.length >= 12) {
-          return line;
-        }
+    function buildExplanationText(q, userAnswerLabel, correctAnswerLabel, isTimeout) {
+      const uniText = (q.universities && q.universities.length) ? q.universities.join(", ") : "General";
+      if (isTimeout) {
+        return `নির্ধারিত ${QUESTION_TIME} সেকেন্ড শেষ হয়ে গিয়েছিল। প্রশ্ন #${q.qNum} (${uniText}) — সঠিক উত্তর "${correctAnswerLabel}"। ছবির প্রশ্ন ও অপশনগুলো দেখে সূত্র/নিয়ম মিলিয়ে নিন।`;
       }
-      return `পৃষ্ঠা ${pageNum} — MCQ প্রশ্ন`;
+      return `আপনি "${userAnswerLabel}" বেছেছিলেন, কিন্তু নির্ধারিত সঠিক উত্তর "${correctAnswerLabel}"। প্রশ্ন #${q.qNum} (${uniText}) — উপরের প্রশ্ন ব্লকের মূল ধারণা ও ক্যালকুলেশন পুনরায় যাচাই করুন।`;
     }
 
     async function loadPDF() {
@@ -520,83 +523,96 @@
 
       loadBtn.disabled = true;
       statusMsg.style.color = "#38bdf8";
-      statusMsg.textContent = "PDF স্ক্যান করা হচ্ছে...";
+      statusMsg.textContent = "PDF লোড হচ্ছে...";
 
       try {
         const buffer = await fileInput.files[0].arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: buffer, disableWorker: false }).promise;
+        allQuestions = [];
+        const uniSet = new Set();
 
-        const pageRecords = [];
         const isMobile = window.innerWidth < 768;
-        const scale = isMobile ? 1.25 : 1.55;
+        const renderScale = isMobile ? 1.35 : 1.7;
 
         for (let p = 1; p <= pdf.numPages; p++) {
-          statusMsg.textContent = `পেজ ${p} / ${pdf.numPages} বিশ্লেষণ করা হচ্ছে...`;
+          statusMsg.textContent = `পেজ ${p} / ${pdf.numPages} স্ক্যান করা হচ্ছে...`;
           const page = await pdf.getPage(p);
-          const viewport = page.getViewport({ scale });
+          const viewport = page.getViewport({ scale: renderScale });
 
           const canvas = document.createElement("canvas");
           canvas.width = viewport.width;
           canvas.height = viewport.height;
           await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
-          const imgData = canvas.toDataURL("image/jpeg", 0.85);
-          canvas.width = 0;
-          canvas.height = 0;
 
           const textContent = await page.getTextContent();
-          const rawStrs = textContent.items.map(it => (it.str || "").trim()).filter(Boolean);
-          const fullText = rawStrs.join(" ");
+          const items = textContent.items.filter(it => it.str && it.str.trim());
+          const midX = viewport.width / 2;
 
-          const isSolutionPage = /সমাধান\s*:|উত্তর\s*:/i.test(fullText);
-          const hasQuestionSignal =
-            /\bMCQ\b/i.test(fullText) ||
-            fullText.includes("?") ||
-            fullText.includes("কোনটি") ||
-            /[A-D]\s+(?:[A-D]\s+)?/.test(fullText);
+          for (let col = 0; col < 2; col++) {
+            const colMinX = col === 0 ? 0 : midX;
+            const colMaxX = col === 0 ? midX : viewport.width;
 
-          pageRecords.push({
-            pageNum: p,
-            lines: rawStrs,
-            fullText,
-            imgData,
-            isSolutionPage,
-            hasQuestionSignal
-          });
-        }
+            const colItems = items.map(it => {
+              const [, , , , tx, ty] = pdfjsLib.Util.transform(viewport.transform, it.transform);
+              return { str: it.str.trim(), x: tx, y: ty };
+            }).filter(it => it.x >= colMinX && it.x < colMaxX && it.y > 12 && it.y < viewport.height - 12);
 
-        // প্রশ্ন পেজ ও পরবর্তী সমাধান পেজ পেয়ার করা
-        allQuestions = [];
-        const uniSet = new Set();
+            // কাছাকাছি y স্থানাঙ্কের শব্দগুলোকে এক লাইনে আনা
+            const sortedRaw = [...colItems].sort((a, b) => (a.y - b.y) || (a.x - b.x));
+            const lines = [];
+            for (const item of sortedRaw) {
+              const lastLine = lines[lines.length - 1];
+              if (lastLine && Math.abs(lastLine.y - item.y) <= 10) {
+                lastLine.items.push(item);
+              } else {
+                lines.push({ y: item.y, items: [item] });
+              }
+            }
 
-        for (let i = 0; i < pageRecords.length; i++) {
-          const cur = pageRecords[i];
-          if (cur.isSolutionPage) continue;
-          if (!cur.hasQuestionSignal && cur.fullText.length < 15) continue;
+            const qStarts = [];
+            for (const line of lines) {
+              const lineText = line.items.sort((a, b) => a.x - b.x).map(i => i.str).join(" ").trim();
+              if (/^\s*(answer|ans|উত্তর)\b/i.test(lineText) || /Rhombus/i.test(lineText)) continue;
+              const normalizedLine = bnToEnDigits(lineText);
+              const m = normalizedLine.match(/^\(?([1-9][0-9]{0,2})[\.\)]\s+/);
+              if (m) {
+                qStarts.push({ num: parseInt(m[1], 10), y: line.y });
+              }
+            }
 
-          const next = pageRecords[i + 1];
-          let ansIdx = 0;
-          let explanationText = `পৃষ্ঠা ${cur.pageNum} থেকে সংগৃহীত প্রশ্ন।`;
+            for (let i = 0; i < qStarts.length; i++) {
+              // ওপর ও নিচে পর্যাপ্ত মার্জিন রাখা যাতে কোনো লাইন বা অপশন না কাটে
+              const yStart = Math.max(10, qStarts[i].y - 22);
+              const yEnd = i + 1 < qStarts.length
+                ? Math.max(yStart + 36, qStarts[i + 1].y - 10)
+                : viewport.height - 14;
 
-          if (next && next.isSolutionPage) {
-            const detected = parseAnswerLetter(next.fullText);
-            if (detected !== null) ansIdx = detected;
-            explanationText = next.fullText.replace(/^(?:ACS|SAKIB|CHEMISTRY|MCQ|রসায়ন ১ম পত্র\s*-\s*কর্মমুখী রসায়ন)\s*/gi, "").trim();
+              if (yEnd - yStart < 32) continue;
+
+              const cropX = col === 0 ? 8 : midX + 4;
+              const cropW = midX - 12;
+              const imgData = cropCanvasToDataURL(canvas, cropX, yStart, cropW, yEnd - yStart);
+
+              const blockText = colItems
+                .filter(it => it.y >= yStart && it.y <= yEnd)
+                .map(it => it.str)
+                .join(" ");
+
+              const unis = detectUniversities(blockText);
+              unis.forEach(u => uniSet.add(u));
+
+              allQuestions.push({
+                qNum: qStarts[i].num,
+                universities: unis,
+                image: imgData,
+                options: ["A", "B", "C", "D"],
+                answer_index: detectAnswerIndexFromBlock(blockText),
+              });
+            }
           }
 
-          const qTitle = extractQuestionTitle(cur.lines, cur.pageNum);
-          const options = extractOptionsFromLines(cur.lines);
-          const unis = detectUniversities(cur.fullText + " " + (next && next.isSolutionPage ? next.fullText : ""));
-          unis.forEach(u => uniSet.add(u));
-
-          allQuestions.push({
-            pageNum: cur.pageNum,
-            title: qTitle,
-            universities: unis,
-            image: cur.imgData,
-            options,
-            answer_index: ansIdx,
-            explanation: explanationText
-          });
+          canvas.width = 0;
+          canvas.height = 0;
         }
 
         universities = UNI_PATTERNS.map(([n]) => n).filter(n => uniSet.has(n));
@@ -606,20 +622,20 @@
         loadBtn.disabled = false;
         if (!allQuestions.length) {
           statusMsg.style.color = "#f87171";
-          statusMsg.textContent = "PDF থেকে প্রশ্ন ডিটেক্ট করা যায়নি।";
+          statusMsg.textContent = "PDF থেকে প্রশ্ন নম্বর শনাক্ত করা যায়নি (হয়তো PDF-টি স্ক্যান করা ইমেজ বা ভিন্ন ফরম্যাটে আছে)।";
           return;
         }
 
         statusMsg.style.color = "#4ade80";
-        statusMsg.textContent = `অটো-ডিটেক্ট সম্পন্ন: মোট ${allQuestions.length}টি প্রশ্ন পাওয়া গেছে (উত্তর লুকানো আছে)।`;
+        statusMsg.textContent = `মোট ${allQuestions.length}টি প্রশ্ন সম্পূর্ণভাবে লোড হয়েছে।`;
 
         renderUniversityChips();
         updateMatchedSummary();
         document.getElementById("setupPanel").classList.remove("hidden");
-      } catch (err) {
+      } catch (e) {
         loadBtn.disabled = false;
         statusMsg.style.color = "#f87171";
-        statusMsg.textContent = `এরর: ${err && err.message ? err.message : "PDF স্ক্যান করা যায়নি।"}`;
+        statusMsg.textContent = `এরর: ${e && e.message ? e.message : "PDF প্রসেস করা যায়নি।"}`;
       }
     }
 
@@ -667,7 +683,7 @@
       const pool = getFilteredPool();
       const countToPlay = selectedLimit === "all" ? pool.length : Math.min(selectedLimit, pool.length);
       document.getElementById("matchedInfo").textContent =
-        `Matched (${selectedUni}): ${pool.length} → Quiz Questions: ${countToPlay}`;
+        `Available in ${selectedUni === "ALL" ? "All" : selectedUni}: ${pool.length} → Quiz will run ${countToPlay} questions.`;
       document.getElementById("startQuizBtn").disabled = countToPlay === 0;
     }
 
@@ -698,9 +714,11 @@
 
       const q = activeQuestions[currentIndex];
       document.getElementById("qCounter").textContent = `Question ${currentIndex + 1} / ${activeQuestions.length}`;
-      document.getElementById("qUniBadge").textContent = `${(q.universities || ["MCQ"]).join(" · ")} · P.${q.pageNum}`;
-      document.getElementById("questionText").textContent = `${currentIndex + 1}. ${q.title}`;
-      document.getElementById("questionImg").src = q.image;
+      document.getElementById("qUniBadge").textContent = (q.universities || ["MCQ"]).join(" · ");
+
+      const imgEl = document.getElementById("questionImg");
+      imgEl.removeAttribute("src");
+      imgEl.src = q.image;
 
       const banner = document.getElementById("feedbackBanner");
       banner.className = "feedback-banner";
@@ -708,11 +726,10 @@
 
       const grid = document.getElementById("optionsGrid");
       grid.innerHTML = "";
-      const letters = ["A", "B", "C", "D"];
       q.options.forEach((opt, idx) => {
         const btn = document.createElement("button");
         btn.className = "option-btn";
-        btn.innerHTML = `<strong>${letters[idx] || idx + 1}.</strong> ${opt}`;
+        btn.textContent = `${String.fromCharCode(65 + idx)}. ${opt}`;
         btn.onclick = () => handleAnswer(idx, btn);
         grid.appendChild(btn);
       });
@@ -753,39 +770,37 @@
       const buttons = document.querySelectorAll(".option-btn");
       buttons.forEach(b => b.disabled = true);
 
-      const letters = ["A", "B", "C", "D"];
-      const selectedLabel = `${letters[selectedIdx] || selectedIdx + 1} (${q.options[selectedIdx] || ""})`;
-      const correctLabel = `${letters[correctIdx] || correctIdx + 1} (${q.options[correctIdx] || ""})`;
       const banner = document.getElementById("feedbackBanner");
+      const selectedLabel = String.fromCharCode(65 + selectedIdx);
+      const correctLabel = String.fromCharCode(65 + correctIdx);
 
       if (selectedIdx === correctIdx) {
         clickedBtn.classList.add("correct");
         score += 1;
         document.getElementById("scoreDisplay").textContent = score;
-        banner.textContent = "✓ সঠিক উত্তর!";
+        banner.textContent = "✓ CORRECT!";
         banner.className = "feedback-banner show ok";
       } else {
         clickedBtn.classList.add("wrong");
         if (buttons[correctIdx]) buttons[correctIdx].classList.add("correct");
-        banner.textContent = `✗ ভুল উত্তর! সঠিক উত্তর: ${correctLabel}`;
+        banner.textContent = `✗ WRONG! Correct: ${correctLabel}`;
         banner.className = "feedback-banner show bad";
 
         wrongAnswersLog.push({
           questionIndex: currentIndex + 1,
-          pageNum: q.pageNum,
-          title: q.title,
+          qNum: q.qNum,
           universities: q.universities || ["MCQ"],
           image: q.image,
           userAnswer: selectedLabel,
           correctAnswer: correctLabel,
-          explanation: q.explanation
+          explanation: buildExplanationText(q, selectedLabel, correctLabel, false),
         });
       }
 
       setTimeout(() => {
         currentIndex += 1;
         loadQuestion();
-      }, 1500);
+      }, 1400);
     }
 
     function handleTimeout() {
@@ -795,28 +810,26 @@
 
       const q = activeQuestions[currentIndex];
       const correctIdx = typeof q.answer_index === "number" ? q.answer_index : 0;
-      const letters = ["A", "B", "C", "D"];
-      const correctLabel = `${letters[correctIdx] || correctIdx + 1} (${q.options[correctIdx] || ""})`;
+      const correctLabel = String.fromCharCode(65 + correctIdx);
 
       const banner = document.getElementById("feedbackBanner");
-      banner.textContent = `⏰ সময় শেষ! সঠিক উত্তর: ${correctLabel}`;
+      banner.textContent = "⏰ TIME'S UP!";
       banner.className = "feedback-banner show bad";
 
       wrongAnswersLog.push({
         questionIndex: currentIndex + 1,
-        pageNum: q.pageNum,
-        title: q.title,
+        qNum: q.qNum,
         universities: q.universities || ["MCQ"],
         image: q.image,
         userAnswer: "Time Out",
         correctAnswer: correctLabel,
-        explanation: q.explanation
+        explanation: buildExplanationText(q, "Time Out", correctLabel, true),
       });
 
       setTimeout(() => {
         currentIndex += 1;
         loadQuestion();
-      }, 1600);
+      }, 1500);
     }
 
     function renderWrongAnswersSection() {
@@ -825,19 +838,18 @@
       badgeEl.textContent = `${wrongAnswersLog.length} Wrong`;
 
       if (!wrongAnswersLog.length) {
-        listEl.innerHTML = `<p style="color: #4ade80; margin: 0; font-weight: 600;">অসাধারণ! এই কুইজে আপনার কোনো ভুল উত্তর হয়নি।</p>`;
+        listEl.innerHTML = `<p style="color: #4ade80; margin: 0; font-weight: 600;">দারুণ! এই সেশনে আপনার কোনো ভুল উত্তর হয়নি।</p>`;
         return;
       }
 
       listEl.innerHTML = wrongAnswersLog.map((item, idx) => `
         <div class="wrong-card">
           <div class="wrong-card-meta">
-            <strong>#${idx + 1} · Q${item.questionIndex} (PDF Page ${item.pageNum})</strong>
+            <strong>#${idx + 1} · Quiz Q${item.questionIndex} (PDF #${item.qNum})</strong>
             <span class="badge">${item.universities.join(" · ")}</span>
           </div>
-          <div style="font-weight: 700; margin-bottom: 0.4rem;">${item.title}</div>
           <div class="wrong-q-img-box">
-            <img src="${item.image}" alt="Question Page ${item.pageNum}" />
+            <img src="${item.image}" alt="Wrong Question ${item.qNum}" />
           </div>
           <div class="ans-comparison">
             <span class="pill-wrong">আপনার উত্তর: ${item.userAnswer}</span>
@@ -856,7 +868,7 @@
       document.getElementById("quizScreen").classList.add("hidden");
       document.getElementById("endScreen").classList.remove("hidden");
       document.getElementById("finalStats").innerHTML =
-        `University: <strong>${selectedUni}</strong><br/>Total: <strong>${activeQuestions.length}</strong> | Correct: <strong>${score}</strong> | Wrong: <strong>${wrongAnswersLog.length}</strong>`;
+        `University Filter: <strong>${selectedUni}</strong><br/>Total Questions: <strong>${activeQuestions.length}</strong> | Score: <strong>${score}</strong> | Wrong: <strong>${wrongAnswersLog.length}</strong>`;
 
       renderWrongAnswersSection();
     }
