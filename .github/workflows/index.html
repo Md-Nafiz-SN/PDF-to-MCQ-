@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admission MCQ Exam (45s)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --correct: #22c55e;
+      --wrong: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 1.25rem;
+    }
+    .container {
+      width: 100%;
+      max-width: 860px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 1.75rem;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.45);
+      border: 1px solid #334155;
+    }
+    .upload-box {
+      border: 2px dashed #475569;
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      margin: 1rem 0;
+    }
+    .setup-panel {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-top: 1.25rem;
+    }
+    .step-title {
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 0.6rem;
+      font-size: 1.05rem;
+    }
+    .limit-group, .uni-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .chip-btn {
+      background: #1e293b;
+      color: var(--text);
+      border: 1.5px solid #475569;
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .chip-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+    .custom-limit {
+      width: 115px;
+      padding: 0.45rem 0.65rem;
+      border-radius: 8px;
+      border: 1.5px solid #475569;
+      background: #1e293b;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+    .primary-btn {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: #0f172a;
+      padding: 0.3rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      border: 1px solid #475569;
+      color: var(--accent);
+    }
+    .timer-pill {
+      background: #0f172a;
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      font-size: 1.05rem;
+      border: 1px solid var(--accent);
+    }
+    .timer-pill.danger {
+      border-color: var(--wrong);
+      color: var(--wrong);
+      animation: pulseWarn 0.6s infinite alternate;
+    }
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--accent);
+      transition: width 1s linear, background-color 0.3s;
+    }
+    .q-img-wrap {
+      display: block;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 0.85rem;
+      margin-bottom: 1.25rem;
+      text-align: center;
+      border: 2px solid #475569;
+    }
+    #questionImg {
+      display: block;
+      max-width: 100%;
+      max-height: 380px;
+      width: auto;
+      height: auto;
+      margin: 0 auto;
+    }
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .option-btn {
+      width: 100%;
+      text-align: left;
+      background: #0f172a;
+      color: var(--text);
+      border: 2px solid #334155;
+      padding: 0.85rem 1.1rem;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: #172554;
+    }
+    .option-btn.correct {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: var(--correct);
+      color: #86efac;
+      animation: bounceCorrect 0.55s ease;
+    }
+    .option-btn.wrong {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: var(--wrong);
+      color: #fca5a5;
+      animation: shakeWrong 0.45s ease;
+    }
+    .feedback-banner {
+      margin-top: 1rem;
+      padding: 0.8rem;
+      border-radius: 10px;
+      font-weight: 700;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .feedback-banner.show { opacity: 1; }
+    .feedback-banner.ok { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid var(--correct); }
+    .feedback-banner.bad { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid var(--wrong); }
+
+    @keyframes bounceCorrect {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.03); }
+      70% { transform: scale(0.99); }
+      100% { transform: scale(1); }
+    }
+    @keyframes shakeWrong {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-10px); }
+      40% { transform: translateX(10px); }
+      60% { transform: translateX(-7px); }
+      80% { transform: translateX(7px); }
+    }
+    @keyframes pulseWarn {
+      from { transform: scale(1); }
+      to { transform: scale(1.07); }
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="uploadScreen">
+      <h2>PDF Admission MCQ Setup</h2>
+      <p style="color: var(--muted);">PDF আপলোড করুন — ইউনিভার্সিটি ও প্রশ্ন সংখ্যা (৬০ / ১০০ / সব) বেছে নিয়ে ৪৫ সেকেন্ডের এক্সাম শুরু করুন।</p>
+
+      <div class="upload-box">
+        <input type="file" id="pdfInput" accept="application/pdf" /><br /><br />
+        <button class="primary-btn" id="loadBtn" onclick="loadPDF()">Scan PDF</button>
+        <p id="statusMsg" style="margin-top: 0.75rem; color: #38bdf8;"></p>
+      </div>
+
+      <div id="setupPanel" class="setup-panel hidden">
+        <div class="step-title">Step 1: Choose Question Limit</div>
+        <div class="limit-group" id="limitGroup">
+          <button type="button" class="chip-btn" data-limit="60" onclick="selectLimit(60, this)">60 Questions</button>
+          <button type="button" class="chip-btn active" data-limit="100" onclick="selectLimit(100, this)">100 Questions</button>
+          <button type="button" class="chip-btn" data-limit="all" onclick="selectLimit('all', this)">All Questions</button>
+          <input type="number" id="customLimitInput" class="custom-limit" min="1" placeholder="Custom #" oninput="selectCustomLimit(this.value)" />
+        </div>
+
+        <div class="step-title">Step 2: Choose University</div>
+        <div class="uni-group" id="uniGroup"></div>
+
+        <div style="margin-top: 1rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+          <span id="matchedInfo" style="color: var(--muted); font-size: 0.95rem;"></span>
+          <button class="primary-btn" id="startQuizBtn" onclick="startConfiguredQuiz()">Start 45s Quiz</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="quizScreen" class="hidden">
+      <div class="hud">
+        <span id="qCounter">Question 1 / 1</span>
+        <span class="badge" id="qUniBadge">ALL</span>
+        <span>Score: <strong id="scoreDisplay">0</strong></span>
+        <span class="timer-pill" id="timerText">45s</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="timerBar"></div>
+      </div>
+
+      <div class="q-img-wrap">
+        <img id="questionImg" alt="PDF Question Block" />
+      </div>
+
+      <div class="options-list" id="optionsGrid"></div>
+      <div class="feedback-banner" id="feedbackBanner"></div>
+    </div>
+
+    <div id="endScreen" class="hidden" style="text-align: center;">
+      <h2>Session Complete!</h2>
+      <p id="finalStats" style="margin: 1.25rem 0; font-size: 1.1rem;"></p>
+      <button class="primary-btn" onclick="location.reload()">New PDF / Setup</button>
+    </div>
+  </div>
+
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const QUESTION_TIME = 45;
+    const UNI_PATTERNS = [
+      ["DU", /\bDU(?:-7Clg)?\b/i],
+      ["GST", /\bGST\b/i],
+      ["RU", /\bRU\b/i],
+      ["CU", /\bCU\b/i],
+      ["JnU", /\bJnU\b/i],
+      ["KU", /\bKU\b/i],
+      ["IU", /\bIU\b/i],
+      ["CoU", /\bCoU\b/i],
+      ["BAU", /\bBAU\b/i],
+      ["SUST", /\bSUST\b/i],
+      ["JUST", /\bJUST\b/i],
+      ["MBSTU", /\bMBSTU\b/i],
+      ["BSFMSTU", /\bBSFMSTU\b/i],
+      ["PSTU", /\bPSTU\b/i],
+      ["Agri", /\b(?:Agri\.?\s*Guccho|Cluster\s*Agri|Agri)\b/i],
+      ["BUTex", /\bBUTex\b/i],
+    ];
+
+    let allQuestions = [];
+    let universities = [];
+    let selectedLimit = 100;
+    let selectedUni = "ALL";
+
+    let activeQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let timeLeft = QUESTION_TIME;
+    let timerId = null;
+    let locked = false;
+
+    function detectUniversities(text) {
+      const found = UNI_PATTERNS.filter(([, re]) => re.test(text)).map(([name]) => name);
+      return found.length ? found : ["Other"];
+    }
+
+    function cropCanvasToDataURL(sourceCanvas, x, y, w, h) {
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.floor(w));
+      c.height = Math.max(1, Math.floor(h));
+      const ctx = c.getContext("2d");
+      ctx.drawImage(sourceCanvas, x, y, w, h, 0, 0, c.width, c.height);
+      return c.toDataURL("image/png");
+    }
+
+    async function loadPDF() {
+      const fileInput = document.getElementById("pdfInput");
+      const statusMsg = document.getElementById("statusMsg");
+      const loadBtn = document.getElementById("loadBtn");
+
+      if (!fileInput.files.length) {
+        statusMsg.style.color = "#f87171";
+        statusMsg.textContent = "আগে একটি PDF ফাইল সিলেক্ট করুন।";
+        return;
+      }
+
+      loadBtn.disabled = true;
+      statusMsg.style.color = "#38bdf8";
+      statusMsg.textContent = "PDF স্ক্যান করা হচ্ছে...";
+
+      try {
+        const buffer = await fileInput.files[0].arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+        allQuestions = [];
+        const uniSet = new Set();
+
+        for (let p = 1; p <= pdf.numPages; p++) {
+          const page = await pdf.getPage(p);
+          const scale = 2.0;
+          const viewport = page.getViewport({ scale });
+
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+
+          const textContent = await page.getTextContent();
+          const items = textContent.items.filter(it => it.str && it.str.trim());
+          const midX = viewport.width / 2;
+
+          for (let col = 0; col < 2; col++) {
+            const colMinX = col === 0 ? 0 : midX;
+            const colMaxX = col === 0 ? midX : viewport.width;
+
+            const colItems = items.map(it => {
+              const [a, b, c, d, tx, ty] = pdfjsLib.Util.transform(viewport.transform, it.transform);
+              return { str: it.str.trim(), x: tx, y: ty };
+            }).filter(it => it.x >= colMinX && it.x < colMaxX && it.y > 25 && it.y < viewport.height - 25);
+
+            const linesMap = new Map();
+            for (const it of colItems) {
+              const key = Math.round(it.y / 8) * 8;
+              if (!linesMap.has(key)) linesMap.set(key, []);
+              linesMap.get(key).push(it);
+            }
+
+            const sortedYs = Array.from(linesMap.keys()).sort((a, b) => a - b);
+            const qStarts = [];
+            for (const y of sortedYs) {
+              const lineText = linesMap.get(y).sort((a, b) => a.x - b.x).map(i => i.str).join(" ").trim();
+              if (/ANSWER/i.test(lineText) || /Rhombus/i.test(lineText)) continue;
+              const m = lineText.match(/^([1-9][0-9]{0,2})\.\s+/);
+              if (m) qStarts.push({ num: parseInt(m[1], 10), y });
+            }
+
+            for (let i = 0; i < qStarts.length; i++) {
+              const yStart = Math.max(20, qStarts[i].y - 16);
+              const yEnd = i + 1 < qStarts.length ? qStarts[i + 1].y - 14 : viewport.height - 25;
+              if (yEnd - yStart < 32) continue;
+
+              const cropX = col === 0 ? 12 : midX + 6;
+              const cropW = midX - 18;
+              const imgData = cropCanvasToDataURL(canvas, cropX, yStart, cropW, yEnd - yStart);
+
+              const blockText = colItems
+                .filter(it => it.y >= yStart && it.y <= yEnd)
+                .map(it => it.str)
+                .join(" ");
+
+              const unis = detectUniversities(blockText);
+              unis.forEach(u => uniSet.add(u));
+
+              allQuestions.push({
+                qNum: qStarts[i].num,
+                universities: unis,
+                image: imgData,
+                options: ["A", "B", "C", "D"],
+                answer_index: 0,
+              });
+            }
+          }
+        }
+
+        universities = UNI_PATTERNS.map(([n]) => n).filter(n => uniSet.has(n));
+        if (uniSet.has("Other")) universities.push("Other");
+        selectedUni = "ALL";
+
+        loadBtn.disabled = false;
+        statusMsg.style.color = "#4ade80";
+        statusMsg.textContent = `মোট ${allQuestions.length}টি প্রশ্ন পাওয়া গেছে।`;
+
+        renderUniversityChips();
+        updateMatchedSummary();
+        document.getElementById("setupPanel").classList.remove("hidden");
+      } catch (e) {
+        loadBtn.disabled = false;
+        statusMsg.style.color = "#f87171";
+        statusMsg.textContent = "PDF প্রসেস করা যায়নি।";
+      }
+    }
+
+    function selectLimit(limitVal, btnEl) {
+      selectedLimit = limitVal;
+      document.getElementById("customLimitInput").value = "";
+      document.querySelectorAll("#limitGroup .chip-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      updateMatchedSummary();
+    }
+
+    function selectCustomLimit(val) {
+      const parsed = parseInt(val, 10);
+      document.querySelectorAll("#limitGroup .chip-btn").forEach(b => b.classList.remove("active"));
+      selectedLimit = (!isNaN(parsed) && parsed > 0) ? parsed : "all";
+      updateMatchedSummary();
+    }
+
+    function renderUniversityChips() {
+      const uniGroup = document.getElementById("uniGroup");
+      const list = ["ALL", ...universities];
+      uniGroup.innerHTML = "";
+
+      list.forEach((uni, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `chip-btn ${idx === 0 ? "active" : ""}`;
+        btn.textContent = uni === "ALL" ? "All Universities" : uni;
+        btn.onclick = () => {
+          selectedUni = uni;
+          document.querySelectorAll("#uniGroup .chip-btn").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          updateMatchedSummary();
+        };
+        uniGroup.appendChild(btn);
+      });
+    }
+
+    function getFilteredPool() {
+      if (selectedUni === "ALL") return [...allQuestions];
+      return allQuestions.filter(q => q.universities && q.universities.includes(selectedUni));
+    }
+
+    function updateMatchedSummary() {
+      const pool = getFilteredPool();
+      const countToPlay = selectedLimit === "all" ? pool.length : Math.min(selectedLimit, pool.length);
+      document.getElementById("matchedInfo").textContent =
+        `Available in ${selectedUni === "ALL" ? "All" : selectedUni}: ${pool.length} → Quiz will run ${countToPlay} questions.`;
+      document.getElementById("startQuizBtn").disabled = countToPlay === 0;
+    }
+
+    function startConfiguredQuiz() {
+      const pool = getFilteredPool();
+      pool.sort(() => Math.random() - 0.5);
+      activeQuestions = selectedLimit === "all" ? pool : pool.slice(0, selectedLimit);
+      if (!activeQuestions.length) return;
+
+      currentIndex = 0;
+      score = 0;
+      document.getElementById("scoreDisplay").textContent = "0";
+      document.getElementById("uploadScreen").classList.add("hidden");
+      document.getElementById("quizScreen").classList.remove("hidden");
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      if (currentIndex >= activeQuestions.length) {
+        showEndScreen();
+        return;
+      }
+
+      locked = false;
+      clearInterval(timerId);
+      timeLeft = QUESTION_TIME;
+
+      const q = activeQuestions[currentIndex];
+      document.getElementById("qCounter").textContent = `Question ${currentIndex + 1} / ${activeQuestions.length}`;
+      document.getElementById("qUniBadge").textContent = (q.universities || ["MCQ"]).join(" · ");
+      document.getElementById("questionImg").src = q.image;
+
+      const banner = document.getElementById("feedbackBanner");
+      banner.className = "feedback-banner";
+      banner.textContent = "";
+
+      const grid = document.getElementById("optionsGrid");
+      grid.innerHTML = "";
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = `${String.fromCharCode(65 + idx)}. ${opt}`;
+        btn.onclick = () => handleAnswer(idx, btn);
+        grid.appendChild(btn);
+      });
+
+      updateTimerUI();
+      timerId = setInterval(() => {
+        timeLeft -= 1;
+        updateTimerUI();
+        if (timeLeft <= 0) {
+          clearInterval(timerId);
+          handleTimeout();
+        }
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const timerText = document.getElementById("timerText");
+      const timerBar = document.getElementById("timerBar");
+      timerText.textContent = `${timeLeft}s`;
+      timerBar.style.width = `${(timeLeft / QUESTION_TIME) * 100}%`;
+
+      if (timeLeft <= 10) {
+        timerText.classList.add("danger");
+        timerBar.style.backgroundColor = "#ef4444";
+      } else {
+        timerText.classList.remove("danger");
+        timerBar.style.backgroundColor = "#38bdf8";
+      }
+    }
+
+    function handleAnswer(selectedIdx, clickedBtn) {
+      if (locked) return;
+      locked = true;
+      clearInterval(timerId);
+
+      const q = activeQuestions[currentIndex];
+      const correctIdx = typeof q.answer_index === "number" ? q.answer_index : 0;
+      const buttons = document.querySelectorAll(".option-btn");
+      buttons.forEach(b => b.disabled = true);
+
+      const banner = document.getElementById("feedbackBanner");
+
+      if (selectedIdx === correctIdx) {
+        clickedBtn.classList.add("correct");
+        score += 1;
+        document.getElementById("scoreDisplay").textContent = score;
+        banner.textContent = "✓ CORRECT!";
+        banner.className = "feedback-banner show ok";
+      } else {
+        clickedBtn.classList.add("wrong");
+        if (buttons[correctIdx]) buttons[correctIdx].classList.add("correct");
+        banner.textContent = `✗ WRONG! Correct: ${String.fromCharCode(65 + correctIdx)}`;
+        banner.className = "feedback-banner show bad";
+      }
+
+      setTimeout(() => {
+        currentIndex += 1;
+        loadQuestion();
+      }, 1400);
+    }
+
+    function handleTimeout() {
+      if (locked) return;
+      locked = true;
+      document.querySelectorAll(".option-btn").forEach(b => b.disabled = true);
+
+      const banner = document.getElementById("feedbackBanner");
+      banner.textContent = "⏰ TIME'S UP!";
+      banner.className = "feedback-banner show bad";
+
+      setTimeout(() => {
+        currentIndex += 1;
+        loadQuestion();
+      }, 1500);
+    }
+
+    function showEndScreen() {
+      clearInterval(timerId);
+      document.getElementById("quizScreen").classList.add("hidden");
+      document.getElementById("endScreen").classList.remove("hidden");
+      document.getElementById("finalStats").innerHTML =
+        `University Filter: <strong>${selectedUni}</strong><br/>Total Questions: <strong>${activeQuestions.length}</strong> | Score: <strong>${score}</strong>`;
+    }
+  </script>
+</body>
+</html>
