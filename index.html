@@ -145,22 +145,21 @@
       justify-content: center;
       align-items: center;
       width: 100%;
-      min-height: 135px;
-      max-height: 320px;
+      min-height: 120px;
+      max-height: 360px;
       overflow: auto;
       background: #ffffff;
       border-radius: 10px;
-      padding: 0.65rem 0.8rem;
+      padding: 0.65rem 0.75rem;
       margin-bottom: 1rem;
       border: 2px solid #475569;
     }
     #questionImg {
       display: block;
       width: 100%;
-      max-width: 560px;
+      max-width: 600px;
       height: auto;
       margin: 0 auto;
-      image-rendering: -webkit-optimize-contrast;
     }
     .options-list {
       display: grid;
@@ -236,7 +235,7 @@
   <div class="container">
     <div id="uploadScreen">
       <h2>PDF Admission MCQ Setup</h2>
-      <p style="color: var(--muted);">PDF আপলোড করুন — ANSWER BOX-এর ঠিক ওপরে প্রশ্ন থামিয়ে এবং সঠিক আনসার কি সহ ৪৫ সেকেন্ডের এক্সাম শুরু করুন।</p>
+      <p style="color: var(--muted);">PDF আপলোড করুন — প্রতিটি প্রশ্ন নিখুঁতভাবে ক্রপ হবে এবং ANSWER BOX থেকে সঠিক উত্তর ম্যাচ করবে।</p>
 
       <div class="upload-box">
         <input type="file" id="pdfInput" accept="application/pdf" /><br /><br />
@@ -332,56 +331,96 @@
 
     function letterToIndex(ch) {
       if (!ch) return null;
-      const u = ch.toUpperCase();
-      const map = { "A": 0, "ক": 0, "1": 0, "B": 1, "খ": 1, "2": 1, "C": 2, "গ": 2, "3": 2, "D": 3, "ঘ": 3, "4": 3 };
+      const u = ch.trim().toUpperCase();
+      const map = {
+        "A": 0, "ক": 0, "1": 0, "১": 0,
+        "B": 1, "খ": 1, "2": 1, "২": 1,
+        "C": 2, "গ": 2, "3": 2, "৩": 2,
+        "D": 3, "ঘ": 3, "4": 3, "৪": 3
+      };
       return map[u] !== undefined ? map[u] : null;
     }
 
-    function extractAnswerKeyMap(pageTexts) {
-      const ansMap = new Map();
-      const fullJoined = pageTexts.join("\n");
+    function extractAnswerKeyFromPage(items, viewport) {
+      const pageAnsMap = new Map();
+      const mapped = items.map(it => {
+        const [, , , , tx, ty] = pdfjsLib.Util.transform(viewport.transform, it.transform);
+        return { str: it.str.trim(), x: tx, y: ty, w: (it.width || 10) * viewport.scale };
+      }).filter(it => it.str.length > 0);
 
-      const pairRegex = /(?:^|[\s\n|;])([1-9][0-9]{0,2})[\.\)\-:]\s*[\(\[]?([A-Da-dক-ঘ1-4])[\)\]]?(?=$|[\s\n|;.,])/gm;
-      let m;
-      while ((m = pairRegex.exec(fullJoined)) !== null) {
-        const qNum = parseInt(m[1], 10);
-        const idx = letterToIndex(m[2]);
-        if (idx !== null && !ansMap.has(qNum)) {
-          ansMap.set(qNum, idx);
+      const boxHeaders = mapped.filter(it => /ANSWER/i.test(it.str));
+
+      for (const hdr of boxHeaders) {
+        const boxItems = mapped.filter(it =>
+          it.y > hdr.y &&
+          it.y < hdr.y + 320 &&
+          Math.abs(it.x - hdr.x) < viewport.width * 0.45
+        );
+
+        const numTokens = [];
+        const ansTokens = [];
+
+        for (const bi of boxItems) {
+          const combined = [...bi.str.matchAll(/([1-9][0-9]{0,2})[\.\)\-:\s]*([A-Da-dক-ঘ])/g)];
+          if (combined.length > 0) {
+            for (const m of combined) {
+              const qn = parseInt(m[1], 10);
+              const idx = letterToIndex(m[2]);
+              if (idx !== null) pageAnsMap.set(qn, idx);
+            }
+            continue;
+          }
+
+          const numMatch = bi.str.match(/^([1-9][0-9]{0,2})[\.\)]?$/);
+          if (numMatch) {
+            numTokens.push({ num: parseInt(numMatch[1], 10), x: bi.x, y: bi.y });
+            continue;
+          }
+
+          const letMatch = bi.str.match(/^[\(\[]?([A-Da-dক-ঘ])[\)\]]?$/);
+          if (letMatch) {
+            const idx = letterToIndex(letMatch[1]);
+            if (idx !== null) ansTokens.push({ idx, x: bi.x, y: bi.y });
+          }
         }
-      }
 
-      for (const pText of pageTexts) {
-        const qMatches = [...pText.matchAll(/\b([1-9][0-9]{0,2})\.\s+/g)];
-        for (let i = 0; i < qMatches.length; i++) {
-          const qNum = parseInt(qMatches[i][1], 10);
-          const start = qMatches[i].index;
-          const end = i + 1 < qMatches.length ? qMatches[i + 1].index : pText.length;
-          const chunk = pText.slice(start, end);
-          const ansMatch = chunk.match(/(?:ans(?:wer)?|উত্তর|সঠিক\s*উত্তর)\s*[:\-=]?\s*[\(\[]?([A-Da-dক-ঘ1-4])[\)\]]?/i);
-          if (ansMatch) {
-            const idx = letterToIndex(ansMatch[1]);
-            if (idx !== null) ansMap.set(qNum, idx);
+        for (const nt of numTokens) {
+          if (pageAnsMap.has(nt.num)) continue;
+          let best = null;
+          let bestDist = Infinity;
+          for (const at of ansTokens) {
+            const dy = Math.abs(at.y - nt.y);
+            const dx = at.x - nt.x;
+            if (dy < 16 && dx > 2 && dx < 95) {
+              const dist = dx + dy * 2;
+              if (dist < bestDist) {
+                bestDist = dist;
+                best = at;
+              }
+            }
+          }
+          if (best) {
+            pageAnsMap.set(nt.num, best.idx);
           }
         }
       }
 
-      return ansMap;
-    }
-
-    // Stop strictly above ANSWER BOX or any answer/section header in this column
-    function findStrictStopY(colItems, yStart, yEnd) {
-      let stopY = yEnd;
-      const relevant = colItems.filter(it => it.y > yStart + 6 && it.y < stopY);
-      relevant.sort((a, b) => a.y - b.y);
-
-      for (const it of relevant) {
-        if (/ANSWER\s*BOX|^ANSWER$|^উত্তর|^ব্যাখ্যা|^সমাধান|বিগত\s*সালে/i.test(it.str)) {
-          stopY = Math.min(stopY, it.y - 12);
-          break;
+      const fullText = mapped.sort((a, b) => (a.y - b.y) || (a.x - b.x)).map(i => i.str).join(" ");
+      const qChunks = [...fullText.matchAll(/\b([1-9][0-9]{0,2})\.\s+/g)];
+      for (let i = 0; i < qChunks.length; i++) {
+        const qNum = parseInt(qChunks[i][1], 10);
+        if (pageAnsMap.has(qNum)) continue;
+        const start = qChunks[i].index;
+        const end = i + 1 < qChunks.length ? qChunks[i + 1].index : fullText.length;
+        const chunk = fullText.slice(start, end);
+        const m = chunk.match(/(?:ans(?:wer)?|উত্তর|সঠিক\s*উত্তর)\s*[:\-=]?\s*[\(\[]?([A-Da-dক-ঘ])[\)\]]?/i);
+        if (m) {
+          const idx = letterToIndex(m[1]);
+          if (idx !== null) pageAnsMap.set(qNum, idx);
         }
       }
-      return Math.max(yStart + 32, stopY);
+
+      return pageAnsMap;
     }
 
     function cropCanvasToDataURL(sourceCanvas, x, y, w, h) {
@@ -389,6 +428,8 @@
       c.width = Math.max(1, Math.floor(w));
       c.height = Math.max(1, Math.floor(h));
       const ctx = c.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, c.width, c.height);
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(sourceCanvas, x, y, w, h, 0, 0, c.width, c.height);
@@ -408,16 +449,16 @@
 
       loadBtn.disabled = true;
       statusMsg.style.color = "#38bdf8";
-      statusMsg.textContent = "PDF ও আনসার বক্স স্ক্যান করা হচ্ছে...";
+      statusMsg.textContent = "PDF স্ক্যান ও ANSWER BOX পড়া হচ্ছে...";
 
       try {
         const buffer = await fileInput.files[0].arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
         allQuestions = [];
         const uniSet = new Set();
-        const pageTexts = [];
+        const globalAnsMap = new Map();
         const renderedPages = [];
-        const scale = 3.0;
+        const scale = 2.8;
 
         for (let p = 1; p <= pdf.numPages; p++) {
           const page = await pdf.getPage(p);
@@ -430,14 +471,16 @@
 
           const textContent = await page.getTextContent();
           const items = textContent.items.filter(it => it.str && it.str.trim());
-          const pText = items.map(it => it.str.trim()).join(" ");
-          pageTexts.push(pText);
-          renderedPages.push({ p, canvas, viewport, items });
+
+          const pageAns = extractAnswerKeyFromPage(items, viewport);
+          pageAns.forEach((val, key) => {
+            if (!globalAnsMap.has(key)) globalAnsMap.set(key, val);
+          });
+
+          renderedPages.push({ p, canvas, viewport, items, pageAns });
         }
 
-        const answerKeyMap = extractAnswerKeyMap(pageTexts);
-
-        for (const { canvas, viewport, items } of renderedPages) {
+        for (const { canvas, viewport, items, pageAns } of renderedPages) {
           const midX = viewport.width / 2;
 
           for (let col = 0; col < 2; col++) {
@@ -447,7 +490,12 @@
             const colItems = items.map(it => {
               const [, , , , tx, ty] = pdfjsLib.Util.transform(viewport.transform, it.transform);
               return { str: it.str.trim(), x: tx, y: ty };
-            }).filter(it => it.x >= colMinX && it.x < colMaxX && it.y > 30 && it.y < viewport.height - 30);
+            }).filter(it => it.x >= colMinX && it.x < colMaxX && it.y > 25 && it.y < viewport.height - 25);
+
+            const stopMarkers = colItems
+              .filter(it => /ANSWER|বিগত\s*সালে|উত্তর|ব্যাখ্যা|সমাধান/i.test(it.str))
+              .map(it => it.y)
+              .sort((a, b) => a - b);
 
             const linesMap = new Map();
             for (const it of colItems) {
@@ -460,20 +508,30 @@
             const qStarts = [];
             for (const y of sortedYs) {
               const lineText = linesMap.get(y).sort((a, b) => a.x - b.x).map(i => i.str).join(" ").trim();
-              if (/ANSWER\s*BOX|Rhombus|উত্তর|ব্যাখ্যা|বিগত\s*সালে/i.test(lineText)) continue;
-              const m = lineText.match(/^([1-9][0-9]{0,2})\.\s+/);
-              if (m) qStarts.push({ num: parseInt(m[1], 10), y });
+              if (/ANSWER|Rhombus|উত্তর|ব্যাখ্যা|বিগত\s*সালে/i.test(lineText)) continue;
+              const firstItem = linesMap.get(y).sort((a, b) => a.x - b.x)[0];
+              if (firstItem && firstItem.x - colMinX < midX * 0.25) {
+                const m = lineText.match(/^([1-9][0-9]{0,2})\.\s*/);
+                if (m) qStarts.push({ num: parseInt(m[1], 10), y });
+              }
             }
 
             for (let i = 0; i < qStarts.length; i++) {
               const qNum = qStarts[i].num;
-              const yStart = Math.max(24, qStarts[i].y - 16);
-              const rawEnd = i + 1 < qStarts.length ? qStarts[i + 1].y - 14 : viewport.height - 30;
-              const yEnd = findStrictStopY(colItems, yStart, rawEnd);
+              const yStart = Math.max(20, qStarts[i].y - 18);
+              let yEnd = i + 1 < qStarts.length ? qStarts[i + 1].y - 26 : viewport.height - 25;
+
+              for (const sy of stopMarkers) {
+                if (sy > yStart + 15 && sy - 16 < yEnd) {
+                  yEnd = sy - 16;
+                  break;
+                }
+              }
+
               if (yEnd - yStart < 34) continue;
 
-              const cropX = col === 0 ? 14 : midX + 10;
-              const cropW = midX - 20;
+              const cropX = col === 0 ? 12 : midX + 8;
+              const cropW = midX - 18;
               const cropH = Math.max(34, yEnd - yStart);
               const imgData = cropCanvasToDataURL(canvas, cropX, yStart, cropW, cropH);
 
@@ -485,7 +543,12 @@
               const unis = detectUniversities(blockText);
               unis.forEach(u => uniSet.add(u));
 
-              const detectedAns = answerKeyMap.has(qNum) ? answerKeyMap.get(qNum) : (qNum % 4);
+              let detectedAns = 0;
+              if (pageAns.has(qNum)) {
+                detectedAns = pageAns.get(qNum);
+              } else if (globalAnsMap.has(qNum)) {
+                detectedAns = globalAnsMap.get(qNum);
+              }
 
               allQuestions.push({
                 qNum,
@@ -504,7 +567,7 @@
 
         loadBtn.disabled = false;
         statusMsg.style.color = "#4ade80";
-        statusMsg.textContent = `মোট ${allQuestions.length}টি প্রশ্ন এবং ${answerKeyMap.size}টি আনসার কি ডিটেক্ট হয়েছে।`;
+        statusMsg.textContent = `মোট ${allQuestions.length}টি প্রশ্ন ও ${globalAnsMap.size}টি উত্তর ANSWER BOX থেকে পাওয়া গেছে।`;
 
         renderUniversityChips();
         updateMatchedSummary();
