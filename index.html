@@ -235,7 +235,7 @@
   <div class="container">
     <div id="uploadScreen">
       <h2>PDF Admission MCQ Setup</h2>
-      <p style="color: var(--muted);">PDF আপলোড করুন — প্রতিটি প্রশ্ন নিখুঁতভাবে ক্রপ হবে এবং ANSWER BOX থেকে সঠিক উত্তর ম্যাচ করবে।</p>
+      <p style="color: var(--muted);">PDF আপলোড করুন — আলাদা ANSWER BOX থেকে সঠিক উত্তর ডিটেক্ট করে এবং পরিষ্কার প্রশ্ন বক্স দিয়ে ৪৫ সেকেন্ডের এক্সাম শুরু করুন।</p>
 
       <div class="upload-box">
         <input type="file" id="pdfInput" accept="application/pdf" /><br /><br />
@@ -341,82 +341,100 @@
       return map[u] !== undefined ? map[u] : null;
     }
 
-    function extractAnswerKeyFromPage(items, viewport) {
+    // Extract answers specifically from dedicated ANSWER BOX / answer sections
+    function extractAnswerBoxesFromPage(items, viewport) {
       const pageAnsMap = new Map();
       const mapped = items.map(it => {
         const [, , , , tx, ty] = pdfjsLib.Util.transform(viewport.transform, it.transform);
-        return { str: it.str.trim(), x: tx, y: ty, w: (it.width || 10) * viewport.scale };
+        return { str: it.str.trim(), x: tx, y: ty };
       }).filter(it => it.str.length > 0);
 
-      const boxHeaders = mapped.filter(it => /ANSWER/i.test(it.str));
+      // Find all ANSWER BOX headers on this page
+      const headers = mapped.filter(it => /ANSWER\s*BOX|^ANSWER$|উত্তরমালা|উত্তর\s*বক্স/i.test(it.str));
 
-      for (const hdr of boxHeaders) {
-        const boxItems = mapped.filter(it =>
-          it.y > hdr.y &&
-          it.y < hdr.y + 320 &&
-          Math.abs(it.x - hdr.x) < viewport.width * 0.45
+      // If there are explicit ANSWER BOX headers, scan each box region
+      const regions = headers.length
+        ? headers.map(h => ({
+            minY: h.y,
+            maxY: h.y + 420,
+            minX: 0,
+            maxX: viewport.width
+          }))
+        : [{
+            minY: 0,
+            maxY: viewport.height,
+            minX: 0,
+            maxX: viewport.width
+          }];
+
+      for (const reg of regions) {
+        const regionItems = mapped.filter(it =>
+          it.y >= reg.minY &&
+          it.y <= reg.maxY &&
+          it.x >= reg.minX &&
+          it.x <= reg.maxX
         );
 
-        const numTokens = [];
-        const ansTokens = [];
-
-        for (const bi of boxItems) {
-          const combined = [...bi.str.matchAll(/([1-9][0-9]{0,2})[\.\)\-:\s]*([A-Da-dক-ঘ])/g)];
-          if (combined.length > 0) {
-            for (const m of combined) {
-              const qn = parseInt(m[1], 10);
-              const idx = letterToIndex(m[2]);
-              if (idx !== null) pageAnsMap.set(qn, idx);
-            }
-            continue;
-          }
-
-          const numMatch = bi.str.match(/^([1-9][0-9]{0,2})[\.\)]?$/);
-          if (numMatch) {
-            numTokens.push({ num: parseInt(numMatch[1], 10), x: bi.x, y: bi.y });
-            continue;
-          }
-
-          const letMatch = bi.str.match(/^[\(\[]?([A-Da-dক-ঘ])[\)\]]?$/);
-          if (letMatch) {
-            const idx = letterToIndex(letMatch[1]);
-            if (idx !== null) ansTokens.push({ idx, x: bi.x, y: bi.y });
+        // First collect inline pairs like "1. ক", "2 খ", "3) গ", "17 ঘ"
+        for (const it of regionItems) {
+          const matches = [...it.str.matchAll(/(?:^|[\s|,;])([1-9][0-9]{0,2})[\.\)\-:\s]*([A-Da-dক-ঘ])(?=$|[\s|,;.)])/g)];
+          for (const m of matches) {
+            const qNum = parseInt(m[1], 10);
+            const idx = letterToIndex(m[2]);
+            if (idx !== null) pageAnsMap.set(qNum, idx);
           }
         }
 
-        for (const nt of numTokens) {
-          if (pageAnsMap.has(nt.num)) continue;
+        // Next collect standalone question numbers and standalone answer letters inside the box
+        const numItems = [];
+        const ansItems = [];
+
+        for (const it of regionItems) {
+          // Skip question stems like "17. নির্ণায়কের মান-" (which have longer text)
+          const cleanNum = it.str.match(/^([1-9][0-9]{0,2})[\.\)]?$/);
+          if (cleanNum) {
+            numItems.push({ num: parseInt(cleanNum[1], 10), x: it.x, y: it.y });
+            continue;
+          }
+
+          const cleanAns = it.str.match(/^[\(\[]?([A-Da-dক-ঘ])[\)\]]?$/);
+          if (cleanAns) {
+            const idx = letterToIndex(cleanAns[1]);
+            if (idx !== null) ansItems.push({ idx, x: it.x, y: it.y });
+          }
+        }
+
+        // Match each number token in the answer box with the nearest answer token (same row or stacked cell)
+        for (const ni of numItems) {
+          if (pageAnsMap.has(ni.num)) continue;
           let best = null;
-          let bestDist = Infinity;
-          for (const at of ansTokens) {
-            const dy = Math.abs(at.y - nt.y);
-            const dx = at.x - nt.x;
-            if (dy < 16 && dx > 2 && dx < 95) {
-              const dist = dx + dy * 2;
-              if (dist < bestDist) {
-                bestDist = dist;
-                best = at;
+          let bestScore = Infinity;
+
+          for (const ai of ansItems) {
+            const dx = ai.x - ni.x;
+            const dy = ai.y - ni.y;
+
+            // Case A: Answer letter right next to number on same row (within 90px right, 16px vertical)
+            if (Math.abs(dy) <= 16 && dx >= -10 && dx <= 90) {
+              const s = Math.abs(dx) + Math.abs(dy) * 3;
+              if (s < bestScore) {
+                bestScore = s;
+                best = ai;
+              }
+            }
+            // Case B: Answer letter directly below number in same box cell (within 24px horizontal, 28px below)
+            else if (Math.abs(dx) <= 24 && dy > 2 && dy <= 28) {
+              const s = Math.abs(dx) * 2 + dy;
+              if (s < bestScore) {
+                bestScore = s;
+                best = ai;
               }
             }
           }
-          if (best) {
-            pageAnsMap.set(nt.num, best.idx);
-          }
-        }
-      }
 
-      const fullText = mapped.sort((a, b) => (a.y - b.y) || (a.x - b.x)).map(i => i.str).join(" ");
-      const qChunks = [...fullText.matchAll(/\b([1-9][0-9]{0,2})\.\s+/g)];
-      for (let i = 0; i < qChunks.length; i++) {
-        const qNum = parseInt(qChunks[i][1], 10);
-        if (pageAnsMap.has(qNum)) continue;
-        const start = qChunks[i].index;
-        const end = i + 1 < qChunks.length ? qChunks[i + 1].index : fullText.length;
-        const chunk = fullText.slice(start, end);
-        const m = chunk.match(/(?:ans(?:wer)?|উত্তর|সঠিক\s*উত্তর)\s*[:\-=]?\s*[\(\[]?([A-Da-dক-ঘ])[\)\]]?/i);
-        if (m) {
-          const idx = letterToIndex(m[1]);
-          if (idx !== null) pageAnsMap.set(qNum, idx);
+          if (best) {
+            pageAnsMap.set(ni.num, best.idx);
+          }
         }
       }
 
@@ -449,7 +467,7 @@
 
       loadBtn.disabled = true;
       statusMsg.style.color = "#38bdf8";
-      statusMsg.textContent = "PDF স্ক্যান ও ANSWER BOX পড়া হচ্ছে...";
+      statusMsg.textContent = "PDF ও ANSWER BOX স্ক্যান করা হচ্ছে...";
 
       try {
         const buffer = await fileInput.files[0].arrayBuffer();
@@ -472,7 +490,7 @@
           const textContent = await page.getTextContent();
           const items = textContent.items.filter(it => it.str && it.str.trim());
 
-          const pageAns = extractAnswerKeyFromPage(items, viewport);
+          const pageAns = extractAnswerBoxesFromPage(items, viewport);
           pageAns.forEach((val, key) => {
             if (!globalAnsMap.has(key)) globalAnsMap.set(key, val);
           });
@@ -493,7 +511,7 @@
             }).filter(it => it.x >= colMinX && it.x < colMaxX && it.y > 25 && it.y < viewport.height - 25);
 
             const stopMarkers = colItems
-              .filter(it => /ANSWER|বিগত\s*সালে|উত্তর|ব্যাখ্যা|সমাধান/i.test(it.str))
+              .filter(it => /ANSWER|বিগত\s*সালে|উত্তরমালা|ব্যাখ্যা|সমাধান/i.test(it.str))
               .map(it => it.y)
               .sort((a, b) => a - b);
 
@@ -543,12 +561,9 @@
               const unis = detectUniversities(blockText);
               unis.forEach(u => uniSet.add(u));
 
-              let detectedAns = 0;
-              if (pageAns.has(qNum)) {
-                detectedAns = pageAns.get(qNum);
-              } else if (globalAnsMap.has(qNum)) {
-                detectedAns = globalAnsMap.get(qNum);
-              }
+              const detectedAns = pageAns.has(qNum)
+                ? pageAns.get(qNum)
+                : (globalAnsMap.has(qNum) ? globalAnsMap.get(qNum) : 0);
 
               allQuestions.push({
                 qNum,
@@ -712,12 +727,12 @@
         clickedBtn.classList.add("correct");
         score += 1;
         document.getElementById("scoreDisplay").textContent = score;
-        banner.textContent = "✓ CORRECT!";
+        banner.textContent = `✓ CORRECT! (Q#${q.qNum})`;
         banner.className = "feedback-banner show ok";
       } else {
         clickedBtn.classList.add("wrong");
         if (buttons[correctIdx]) buttons[correctIdx].classList.add("correct");
-        banner.textContent = `✗ WRONG! Correct: ${String.fromCharCode(65 + correctIdx)}`;
+        banner.textContent = `✗ WRONG! Correct (Q#${q.qNum}): ${String.fromCharCode(65 + correctIdx)}`;
         banner.className = "feedback-banner show bad";
       }
 
@@ -732,8 +747,10 @@
       locked = true;
       document.querySelectorAll(".option-btn").forEach(b => b.disabled = true);
 
+      const q = activeQuestions[currentIndex];
+      const correctIdx = typeof q.answer_index === "number" ? q.answer_index : 0;
       const banner = document.getElementById("feedbackBanner");
-      banner.textContent = "⏰ TIME'S UP!";
+      banner.textContent = `⏰ TIME'S UP! Correct (Q#${q.qNum}): ${String.fromCharCode(65 + correctIdx)}`;
       banner.className = "feedback-banner show bad";
 
       setTimeout(() => {
