@@ -234,7 +234,7 @@
       <div class="upload-box">
         <input type="file" id="pdfInput" accept="application/pdf" /><br /><br />
         <button class="primary-btn" id="loadBtn" onclick="loadPDF()">Scan PDF</button>
-        <p id="statusMsg" style="margin-top: 0.75rem; color: #38bdf8;"></p>
+        <p id="statusMsg" style="margin-top: 0.75rem; color: #38bdf8; word-break: break-word;"></p>
       </div>
 
       <div id="setupPanel" class="setup-panel hidden">
@@ -283,9 +283,6 @@
   </div>
 
   <script>
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
     const QUESTION_TIME = 45;
     const UNI_PATTERNS = [
       ["DU", /\bDU(?:-7Clg)?\b/i],
@@ -318,6 +315,11 @@
     let timerId = null;
     let locked = false;
 
+    function bnToEnDigits(str) {
+      const map = { "০": "0", "১": "1", "২": "2", "৩": "3", "৪": "4", "৫": "5", "৬": "6", "৭": "7", "৮": "8", "৯": "9" };
+      return str.replace(/[০-৯]/g, d => map[d]);
+    }
+
     function detectUniversities(text) {
       const found = UNI_PATTERNS.filter(([, re]) => re.test(text)).map(([name]) => name);
       return found.length ? found : ["Other"];
@@ -329,7 +331,7 @@
       c.height = Math.max(1, Math.floor(h));
       const ctx = c.getContext("2d");
       ctx.drawImage(sourceCanvas, x, y, w, h, 0, 0, c.width, c.height);
-      return c.toDataURL("image/png");
+      return c.toDataURL("image/jpeg", 0.85);
     }
 
     async function loadPDF() {
@@ -343,19 +345,29 @@
         return;
       }
 
+      if (typeof pdfjsLib === "undefined") {
+        statusMsg.style.color = "#f87171";
+        statusMsg.textContent = "PDF.js লাইব্রেরি লোড হয়নি। নেট কানেকশন চেক করে পেজ রিফ্রেশ করুন।";
+        return;
+      }
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
       loadBtn.disabled = true;
       statusMsg.style.color = "#38bdf8";
-      statusMsg.textContent = "PDF স্ক্যান করা হচ্ছে...";
+      statusMsg.textContent = "PDF লোড হচ্ছে...";
 
       try {
         const buffer = await fileInput.files[0].arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
+        const pdf = await pdfjsLib.getDocument({ data: buffer, disableWorker: false }).promise;
         allQuestions = [];
         const uniSet = new Set();
 
         for (let p = 1; p <= pdf.numPages; p++) {
+          statusMsg.textContent = `পেজ ${p} / ${pdf.numPages} স্ক্যান করা হচ্ছে...`;
           const page = await pdf.getPage(p);
-          const scale = 2.0;
+          const scale = 1.5;
           const viewport = page.getViewport({ scale });
 
           const canvas = document.createElement("canvas");
@@ -372,9 +384,9 @@
             const colMaxX = col === 0 ? midX : viewport.width;
 
             const colItems = items.map(it => {
-              const [a, b, c, d, tx, ty] = pdfjsLib.Util.transform(viewport.transform, it.transform);
+              const [, , , , tx, ty] = pdfjsLib.Util.transform(viewport.transform, it.transform);
               return { str: it.str.trim(), x: tx, y: ty };
-            }).filter(it => it.x >= colMinX && it.x < colMaxX && it.y > 25 && it.y < viewport.height - 25);
+            }).filter(it => it.x >= colMinX && it.x < colMaxX && it.y > 20 && it.y < viewport.height - 20);
 
             const linesMap = new Map();
             for (const it of colItems) {
@@ -388,17 +400,18 @@
             for (const y of sortedYs) {
               const lineText = linesMap.get(y).sort((a, b) => a.x - b.x).map(i => i.str).join(" ").trim();
               if (/ANSWER/i.test(lineText) || /Rhombus/i.test(lineText)) continue;
-              const m = lineText.match(/^([1-9][0-9]{0,2})\.\s+/);
+              const normalizedLine = bnToEnDigits(lineText);
+              const m = normalizedLine.match(/^\(?([1-9][0-9]{0,2})[\.\)]\s*/);
               if (m) qStarts.push({ num: parseInt(m[1], 10), y });
             }
 
             for (let i = 0; i < qStarts.length; i++) {
-              const yStart = Math.max(20, qStarts[i].y - 16);
-              const yEnd = i + 1 < qStarts.length ? qStarts[i + 1].y - 14 : viewport.height - 25;
-              if (yEnd - yStart < 32) continue;
+              const yStart = Math.max(15, qStarts[i].y - 16);
+              const yEnd = i + 1 < qStarts.length ? qStarts[i + 1].y - 12 : viewport.height - 20;
+              if (yEnd - yStart < 28) continue;
 
-              const cropX = col === 0 ? 12 : midX + 6;
-              const cropW = midX - 18;
+              const cropX = col === 0 ? 10 : midX + 5;
+              const cropW = midX - 15;
               const imgData = cropCanvasToDataURL(canvas, cropX, yStart, cropW, yEnd - yStart);
 
               const blockText = colItems
@@ -418,6 +431,9 @@
               });
             }
           }
+
+          canvas.width = 0;
+          canvas.height = 0;
         }
 
         universities = UNI_PATTERNS.map(([n]) => n).filter(n => uniSet.has(n));
@@ -425,6 +441,12 @@
         selectedUni = "ALL";
 
         loadBtn.disabled = false;
+        if (!allQuestions.length) {
+          statusMsg.style.color = "#f87171";
+          statusMsg.textContent = "PDF থেকে প্রশ্ন নম্বর শনাক্ত করা যায়নি (হয়তো PDF-টি স্ক্যান করা ইমেজ বা ভিন্ন ফরম্যাটে আছে)।";
+          return;
+        }
+
         statusMsg.style.color = "#4ade80";
         statusMsg.textContent = `মোট ${allQuestions.length}টি প্রশ্ন পাওয়া গেছে।`;
 
@@ -434,7 +456,7 @@
       } catch (e) {
         loadBtn.disabled = false;
         statusMsg.style.color = "#f87171";
-        statusMsg.textContent = "PDF প্রসেস করা যায়নি।";
+        statusMsg.textContent = `এরর: ${e && e.message ? e.message : "PDF প্রসেস করা যায়নি।"}`;
       }
     }
 
@@ -598,4 +620,17 @@
       setTimeout(() => {
         currentIndex += 1;
         loadQuestion();
-   
+      }, 1500);
+    }
+
+    function showEndScreen() {
+      clearInterval(timerId);
+      document.getElementById("quizScreen").classList.add("hidden");
+      document.getElementById("endScreen").classList.remove("hidden");
+      document.getElementById("finalStats").innerHTML =
+        `University Filter: <strong>${selectedUni}</strong><br/>Total Questions: <strong>${activeQuestions.length}</strong> | Score: <strong>${score}</strong>`;
+    }
+  </script>
+</body>
+</html>
+
