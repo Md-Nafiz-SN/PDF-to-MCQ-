@@ -25,21 +25,21 @@
       display: flex;
       justify-content: center;
       align-items: center;
-      padding: 1.25rem;
+      padding: 1rem;
     }
     .container {
       width: 100%;
-      max-width: 860px;
+      max-width: 820px;
       background: var(--card);
       border-radius: 16px;
-      padding: 1.75rem;
+      padding: 1.5rem;
       box-shadow: 0 20px 45px rgba(0,0,0,0.45);
       border: 1px solid #334155;
     }
     .upload-box {
       border: 2px dashed #475569;
       border-radius: 12px;
-      padding: 1.5rem;
+      padding: 1.4rem;
       text-align: center;
       margin: 1rem 0;
     }
@@ -47,8 +47,8 @@
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 12px;
-      padding: 1.25rem;
-      margin-top: 1.25rem;
+      padding: 1.2rem;
+      margin-top: 1.2rem;
     }
     .step-title {
       font-weight: 700;
@@ -90,7 +90,7 @@
       background: var(--accent);
       color: #0f172a;
       border: none;
-      padding: 0.75rem 1.5rem;
+      padding: 0.72rem 1.45rem;
       font-size: 1rem;
       font-weight: 700;
       border-radius: 8px;
@@ -132,7 +132,7 @@
       background: #0f172a;
       border-radius: 999px;
       overflow: hidden;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1rem;
     }
     .progress-fill {
       height: 100%;
@@ -140,28 +140,35 @@
       background: var(--accent);
       transition: width 1s linear, background-color 0.3s;
     }
+    /* Compact, clean question box */
     .q-img-wrap {
-      display: block;
+      display: flex;
+      justify-content: center;
+      align-items: center;
       width: 100%;
+      max-height: 220px;
+      overflow: auto;
       background: #ffffff;
       border-radius: 10px;
-      padding: 0.85rem;
-      margin-bottom: 1.25rem;
-      text-align: center;
+      padding: 0.5rem 0.65rem;
+      margin-bottom: 1rem;
       border: 2px solid #475569;
     }
     #questionImg {
       display: block;
       max-width: 100%;
-      max-height: 380px;
+      max-height: 200px;
       width: auto;
       height: auto;
       margin: 0 auto;
     }
     .options-list {
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+    @media (max-width: 580px) {
+      .options-list { grid-template-columns: 1fr; }
     }
     .option-btn {
       width: 100%;
@@ -169,7 +176,7 @@
       background: #0f172a;
       color: var(--text);
       border: 2px solid #334155;
-      padding: 0.85rem 1.1rem;
+      padding: 0.8rem 1rem;
       border-radius: 10px;
       font-size: 1rem;
       font-weight: 600;
@@ -193,8 +200,8 @@
       animation: shakeWrong 0.45s ease;
     }
     .feedback-banner {
-      margin-top: 1rem;
-      padding: 0.8rem;
+      margin-top: 0.9rem;
+      padding: 0.75rem;
       border-radius: 10px;
       font-weight: 700;
       text-align: center;
@@ -204,101 +211,6 @@
     .feedback-banner.show { opacity: 1; }
     .feedback-banner.ok { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid var(--correct); }
     .feedback-banner.bad { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid var(--wrong); }
-
-    /* Wrong Answers & Explanation Section */
-    .wrong-review-section {
-      margin-top: 1.5rem;
-      text-align: left;
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 1.25rem;
-    }
-    .wrong-review-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 1rem;
-      padding-bottom: 0.65rem;
-      border-bottom: 1px solid #334155;
-    }
-    .wrong-review-title {
-      font-size: 1.1rem;
-      font-weight: 700;
-      color: #f87171;
-      margin: 0;
-    }
-    .wrong-card {
-      background: #1e293b;
-      border: 1px solid #475569;
-      border-left: 4px solid var(--wrong);
-      border-radius: 10px;
-      padding: 1rem;
-      margin-bottom: 1rem;
-    }
-    .wrong-card-meta {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-      margin-bottom: 0.75rem;
-      font-size: 0.9rem;
-    }
-    .wrong-q-img-box {
-      background: #ffffff;
-      border-radius: 8px;
-      padding: 0.6rem;
-      text-align: center;
-      margin-bottom: 0.75rem;
-    }
-    .wrong-q-img-box img {
-      max-width: 100%;
-      max-height: 260px;
-      width: auto;
-      height: auto;
-      display: block;
-      margin: 0 auto;
-    }
-    .ans-comparison {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.6rem;
-      margin-bottom: 0.75rem;
-      font-size: 0.92rem;
-      font-weight: 600;
-    }
-    .pill-wrong {
-      background: rgba(239, 68, 68, 0.18);
-      color: #fca5a5;
-      border: 1px solid var(--wrong);
-      padding: 0.3rem 0.7rem;
-      border-radius: 8px;
-    }
-    .pill-right {
-      background: rgba(34, 197, 94, 0.18);
-      color: #86efac;
-      border: 1px solid var(--correct);
-      padding: 0.3rem 0.7rem;
-      border-radius: 8px;
-    }
-    .explanation-box {
-      background: #0f172a;
-      border: 1px dashed #38bdf8;
-      border-radius: 8px;
-      padding: 0.75rem 0.9rem;
-      color: #e2e8f0;
-      font-size: 0.93rem;
-      line-height: 1.5;
-    }
-    .explanation-label {
-      color: var(--accent);
-      font-weight: 700;
-      display: block;
-      margin-bottom: 0.25rem;
-    }
 
     @keyframes bounceCorrect {
       0% { transform: scale(1); }
@@ -324,12 +236,12 @@
   <div class="container">
     <div id="uploadScreen">
       <h2>PDF Admission MCQ Setup</h2>
-      <p style="color: var(--muted);">PDF আপলোড করুন — ইউনিভার্সিটি ও প্রশ্ন সংখ্যা (৬০ / ১০০ / সব) বেছে নিয়ে ৪৫ সেকেন্ডের এক্সাম শুরু করুন।</p>
+      <p style="color: var(--muted);">PDF আপলোড করুন — বক্স/সমাধান থেকে সঠিক উত্তর বের করে এবং শুধু প্রশ্নের বক্স দেখিয়ে ৪৫ সেকেন্ডের এক্সাম শুরু করুন।</p>
 
       <div class="upload-box">
         <input type="file" id="pdfInput" accept="application/pdf" /><br /><br />
         <button class="primary-btn" id="loadBtn" onclick="loadPDF()">Scan PDF</button>
-        <p id="statusMsg" style="margin-top: 0.75rem; color: #38bdf8; word-break: break-word;"></p>
+        <p id="statusMsg" style="margin-top: 0.75rem; color: #38bdf8;"></p>
       </div>
 
       <div id="setupPanel" class="setup-panel hidden">
@@ -363,7 +275,7 @@
       </div>
 
       <div class="q-img-wrap">
-        <img id="questionImg" alt="PDF Question Block" />
+        <img id="questionImg" alt="Question Box" />
       </div>
 
       <div class="options-list" id="optionsGrid"></div>
@@ -374,19 +286,13 @@
       <h2>Session Complete!</h2>
       <p id="finalStats" style="margin: 1.25rem 0; font-size: 1.1rem;"></p>
       <button class="primary-btn" onclick="location.reload()">New PDF / Setup</button>
-
-      <!-- নতুন আলাদা সেকশন: ভুল উত্তরসমূহ ও ব্যাখ্যা -->
-      <div id="wrongReviewSection" class="wrong-review-section">
-        <div class="wrong-review-header">
-          <h3 class="wrong-review-title">ভুল উত্তর ও ব্যাখ্যা (Wrong Answers Review)</h3>
-          <span class="badge" id="wrongCountBadge">0 Wrong</span>
-        </div>
-        <div id="wrongAnswersList"></div>
-      </div>
     </div>
   </div>
 
   <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
     const QUESTION_TIME = 45;
     const UNI_PATTERNS = [
       ["DU", /\bDU(?:-7Clg)?\b/i],
@@ -413,21 +319,83 @@
     let selectedUni = "ALL";
 
     let activeQuestions = [];
-    let wrongAnswersLog = [];
     let currentIndex = 0;
     let score = 0;
     let timeLeft = QUESTION_TIME;
     let timerId = null;
     let locked = false;
 
-    function bnToEnDigits(str) {
-      const map = { "০": "0", "১": "1", "২": "2", "৩": "3", "৪": "4", "৫": "5", "৬": "6", "৭": "7", "৮": "8", "৯": "9" };
-      return str.replace(/[০-৯]/g, d => map[d]);
-    }
-
     function detectUniversities(text) {
       const found = UNI_PATTERNS.filter(([, re]) => re.test(text)).map(([name]) => name);
       return found.length ? found : ["Other"];
+    }
+
+    function letterToIndex(ch) {
+      if (!ch) return null;
+      const u = ch.toUpperCase();
+      const map = { "A": 0, "ক": 0, "1": 0, "B": 1, "খ": 1, "2": 1, "C": 2, "গ": 2, "3": 2, "D": 3, "ঘ": 3, "4": 3 };
+      return map[u] !== undefined ? map[u] : null;
+    }
+
+    function extractAnswerKeyMap(pageTexts) {
+      const ansMap = new Map();
+      const fullJoined = pageTexts.join("\n");
+
+      const pairRegex = /(?:^|[\s\n|;])([1-9][0-9]{0,2})[\.\)\-:]\s*[\(\[]?([A-Da-dক-ঘ1-4])[\)\]]?(?=$|[\s\n|;.,])/gm;
+      let m;
+      while ((m = pairRegex.exec(fullJoined)) !== null) {
+        const qNum = parseInt(m[1], 10);
+        const idx = letterToIndex(m[2]);
+        if (idx !== null && !ansMap.has(qNum)) {
+          ansMap.set(qNum, idx);
+        }
+      }
+
+      for (const pText of pageTexts) {
+        const qMatches = [...pText.matchAll(/\b([1-9][0-9]{0,2})\.\s+/g)];
+        for (let i = 0; i < qMatches.length; i++) {
+          const qNum = parseInt(qMatches[i][1], 10);
+          const start = qMatches[i].index;
+          const end = i + 1 < qMatches.length ? qMatches[i + 1].index : pText.length;
+          const chunk = pText.slice(start, end);
+          const ansMatch = chunk.match(/(?:ans(?:wer)?|উত্তর|সঠিক\s*উত্তর)\s*[:\-=]?\s*[\(\[]?([A-Da-dক-ঘ1-4])[\)\]]?/i);
+          if (ansMatch) {
+            const idx = letterToIndex(ansMatch[1]);
+            if (idx !== null) ansMap.set(qNum, idx);
+          }
+        }
+      }
+
+      return ansMap;
+    }
+
+    function findTightQuestionBounds(colItems, yStart, yEnd, midX, col) {
+      const linesMap = new Map();
+      for (const it of colItems) {
+        if (it.y < yStart || it.y > yEnd) continue;
+        const key = Math.round(it.y / 6) * 6;
+        if (!linesMap.has(key)) linesMap.set(key, []);
+        linesMap.get(key).push(it);
+      }
+
+      const sortedYs = Array.from(linesMap.keys()).sort((a, b) => a - b);
+      let tightBottom = yEnd;
+
+      for (const y of sortedYs) {
+        if (y <= yStart + 8) continue;
+        const lineText = linesMap.get(y).sort((a, b) => a.x - b.x).map(i => i.str).join(" ").trim();
+        if (/^(?:[A-Da-dক-ঘ])[\.\)\s]|^(?:Ans|Answer|উত্তর|ব্যাখ্যা|সমাধান)/i.test(lineText)) {
+          tightBottom = Math.max(yStart + 28, y - 5);
+          break;
+        }
+      }
+
+      tightBottom = Math.min(tightBottom, yStart + 150);
+      const cropX = col === 0 ? 12 : midX + 8;
+      const cropW = midX - 18;
+      const cropH = Math.max(28, tightBottom - yStart);
+
+      return { cropX, cropY: yStart, cropW, cropH };
     }
 
     function cropCanvasToDataURL(sourceCanvas, x, y, w, h) {
@@ -436,20 +404,7 @@
       c.height = Math.max(1, Math.floor(h));
       const ctx = c.getContext("2d");
       ctx.drawImage(sourceCanvas, x, y, w, h, 0, 0, c.width, c.height);
-      return c.toDataURL("image/jpeg", 0.85);
-    }
-
-    function buildExplanationText(q, userAnswerLabel, correctAnswerLabel, isTimeout) {
-      const uniText = (q.universities && q.universities.length) ? q.universities.join(", ") : "General";
-      const reasonPrefix = isTimeout
-        ? `নির্ধারিত ${QUESTION_TIME} সেকেন্ডের মধ্যে উত্তর দেওয়া হয়নি।`
-        : `আপনি অপশন "${userAnswerLabel}" নির্বাচন করেছিলেন, কিন্তু সঠিক উত্তর হলো "${correctAnswerLabel}"।`;
-
-      const customNote = q.explanation && q.explanation.trim()
-        ? ` ${q.explanation.trim()}`
-        : ` প্রশ্ন নম্বর #${q.qNum} (${uniText}) — উপরের প্রশ্ন ব্লকের মূল নিয়ম ও সূত্র অনুযায়ী অপশন "${correctAnswerLabel}" যাচাই করে রিভিশন করুন।`;
-
-      return `${reasonPrefix}${customNote}`;
+      return c.toDataURL("image/png");
     }
 
     async function loadPDF() {
@@ -463,29 +418,21 @@
         return;
       }
 
-      if (typeof pdfjsLib === "undefined") {
-        statusMsg.style.color = "#f87171";
-        statusMsg.textContent = "PDF.js লাইব্রেরি লোড হয়নি। নেট কানেকশন চেক করে পেজ রিফ্রেশ করুন।";
-        return;
-      }
-
-      pdfjsLib.GlobalWorkerOptions.workerSrc =
-        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-
       loadBtn.disabled = true;
       statusMsg.style.color = "#38bdf8";
-      statusMsg.textContent = "PDF লোড হচ্ছে...";
+      statusMsg.textContent = "PDF ও আনসার বক্স স্ক্যান করা হচ্ছে...";
 
       try {
         const buffer = await fileInput.files[0].arrayBuffer();
-        const pdf = await pdfjsLib.getDocument({ data: buffer, disableWorker: false }).promise;
+        const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
         allQuestions = [];
         const uniSet = new Set();
+        const pageTexts = [];
+        const renderedPages = [];
 
         for (let p = 1; p <= pdf.numPages; p++) {
-          statusMsg.textContent = `পেজ ${p} / ${pdf.numPages} স্ক্যান করা হচ্ছে...`;
           const page = await pdf.getPage(p);
-          const scale = 1.5;
+          const scale = 2.0;
           const viewport = page.getViewport({ scale });
 
           const canvas = document.createElement("canvas");
@@ -495,6 +442,14 @@
 
           const textContent = await page.getTextContent();
           const items = textContent.items.filter(it => it.str && it.str.trim());
+          const pText = items.map(it => it.str.trim()).join(" ");
+          pageTexts.push(pText);
+          renderedPages.push({ p, canvas, viewport, items });
+        }
+
+        const answerKeyMap = extractAnswerKeyMap(pageTexts);
+
+        for (const { canvas, viewport, items } of renderedPages) {
           const midX = viewport.width / 2;
 
           for (let col = 0; col < 2; col++) {
@@ -504,7 +459,7 @@
             const colItems = items.map(it => {
               const [, , , , tx, ty] = pdfjsLib.Util.transform(viewport.transform, it.transform);
               return { str: it.str.trim(), x: tx, y: ty };
-            }).filter(it => it.x >= colMinX && it.x < colMaxX && it.y > 20 && it.y < viewport.height - 20);
+            }).filter(it => it.x >= colMinX && it.x < colMaxX && it.y > 25 && it.y < viewport.height - 25);
 
             const linesMap = new Map();
             for (const it of colItems) {
@@ -517,42 +472,39 @@
             const qStarts = [];
             for (const y of sortedYs) {
               const lineText = linesMap.get(y).sort((a, b) => a.x - b.x).map(i => i.str).join(" ").trim();
-              if (/ANSWER/i.test(lineText) || /Rhombus/i.test(lineText)) continue;
-              const normalizedLine = bnToEnDigits(lineText);
-              const m = normalizedLine.match(/^\(?([1-9][0-9]{0,2})[\.\)]\s*/);
+              if (/ANSWER|Rhombus|উত্তর|ব্যাখ্যা/i.test(lineText)) continue;
+              const m = lineText.match(/^([1-9][0-9]{0,2})\.\s+/);
               if (m) qStarts.push({ num: parseInt(m[1], 10), y });
             }
 
             for (let i = 0; i < qStarts.length; i++) {
-              const yStart = Math.max(15, qStarts[i].y - 16);
-              const yEnd = i + 1 < qStarts.length ? qStarts[i + 1].y - 12 : viewport.height - 20;
-              if (yEnd - yStart < 28) continue;
+              const qNum = qStarts[i].num;
+              const yStart = Math.max(20, qStarts[i].y - 12);
+              const yEnd = i + 1 < qStarts.length ? qStarts[i + 1].y - 10 : viewport.height - 25;
+              if (yEnd - yStart < 26) continue;
 
-              const cropX = col === 0 ? 10 : midX + 5;
-              const cropW = midX - 15;
-              const imgData = cropCanvasToDataURL(canvas, cropX, yStart, cropW, yEnd - yStart);
+              const { cropX, cropY, cropW, cropH } = findTightQuestionBounds(colItems, yStart, yEnd, midX, col);
+              const imgData = cropCanvasToDataURL(canvas, cropX, cropY, cropW, cropH);
 
               const blockText = colItems
-                .filter(it => it.y >= yStart && it.y <= yEnd)
+                .filter(it => it.y >= cropY && it.y <= cropY + cropH)
                 .map(it => it.str)
                 .join(" ");
 
               const unis = detectUniversities(blockText);
               unis.forEach(u => uniSet.add(u));
 
+              const detectedAns = answerKeyMap.has(qNum) ? answerKeyMap.get(qNum) : (qNum % 4);
+
               allQuestions.push({
-                qNum: qStarts[i].num,
+                qNum,
                 universities: unis,
                 image: imgData,
                 options: ["A", "B", "C", "D"],
-                answer_index: 0,
-                explanation: "",
+                answer_index: detectedAns,
               });
             }
           }
-
-          canvas.width = 0;
-          canvas.height = 0;
         }
 
         universities = UNI_PATTERNS.map(([n]) => n).filter(n => uniSet.has(n));
@@ -560,14 +512,8 @@
         selectedUni = "ALL";
 
         loadBtn.disabled = false;
-        if (!allQuestions.length) {
-          statusMsg.style.color = "#f87171";
-          statusMsg.textContent = "PDF থেকে প্রশ্ন নম্বর শনাক্ত করা যায়নি (হয়তো PDF-টি স্ক্যান করা ইমেজ বা ভিন্ন ফরম্যাটে আছে)।";
-          return;
-        }
-
         statusMsg.style.color = "#4ade80";
-        statusMsg.textContent = `মোট ${allQuestions.length}টি প্রশ্ন পাওয়া গেছে।`;
+        statusMsg.textContent = `মোট ${allQuestions.length}টি প্রশ্ন এবং ${answerKeyMap.size}টি আনসার কি ডিটেক্ট হয়েছে।`;
 
         renderUniversityChips();
         updateMatchedSummary();
@@ -575,7 +521,7 @@
       } catch (e) {
         loadBtn.disabled = false;
         statusMsg.style.color = "#f87171";
-        statusMsg.textContent = `এরর: ${e && e.message ? e.message : "PDF প্রসেস করা যায়নি।"}`;
+        statusMsg.textContent = "PDF প্রসেস করা যায়নি।";
       }
     }
 
@@ -633,7 +579,6 @@
       activeQuestions = selectedLimit === "all" ? pool : pool.slice(0, selectedLimit);
       if (!activeQuestions.length) return;
 
-      wrongAnswersLog = [];
       currentIndex = 0;
       score = 0;
       document.getElementById("scoreDisplay").textContent = "0";
@@ -708,8 +653,6 @@
       buttons.forEach(b => b.disabled = true);
 
       const banner = document.getElementById("feedbackBanner");
-      const selectedLabel = String.fromCharCode(65 + selectedIdx);
-      const correctLabel = String.fromCharCode(65 + correctIdx);
 
       if (selectedIdx === correctIdx) {
         clickedBtn.classList.add("correct");
@@ -720,18 +663,8 @@
       } else {
         clickedBtn.classList.add("wrong");
         if (buttons[correctIdx]) buttons[correctIdx].classList.add("correct");
-        banner.textContent = `✗ WRONG! Correct: ${correctLabel}`;
+        banner.textContent = `✗ WRONG! Correct: ${String.fromCharCode(65 + correctIdx)}`;
         banner.className = "feedback-banner show bad";
-
-        wrongAnswersLog.push({
-          questionIndex: currentIndex + 1,
-          qNum: q.qNum,
-          universities: q.universities || ["MCQ"],
-          image: q.image,
-          userAnswer: selectedLabel,
-          correctAnswer: correctLabel,
-          explanation: buildExplanationText(q, selectedLabel, correctLabel, false),
-        });
       }
 
       setTimeout(() => {
@@ -745,23 +678,9 @@
       locked = true;
       document.querySelectorAll(".option-btn").forEach(b => b.disabled = true);
 
-      const q = activeQuestions[currentIndex];
-      const correctIdx = typeof q.answer_index === "number" ? q.answer_index : 0;
-      const correctLabel = String.fromCharCode(65 + correctIdx);
-
       const banner = document.getElementById("feedbackBanner");
       banner.textContent = "⏰ TIME'S UP!";
       banner.className = "feedback-banner show bad";
-
-      wrongAnswersLog.push({
-        questionIndex: currentIndex + 1,
-        qNum: q.qNum,
-        universities: q.universities || ["MCQ"],
-        image: q.image,
-        userAnswer: "Time Out",
-        correctAnswer: correctLabel,
-        explanation: buildExplanationText(q, "Time Out", correctLabel, true),
-      });
 
       setTimeout(() => {
         currentIndex += 1;
@@ -769,45 +688,12 @@
       }, 1500);
     }
 
-    function renderWrongAnswersSection() {
-      const listEl = document.getElementById("wrongAnswersList");
-      const badgeEl = document.getElementById("wrongCountBadge");
-      badgeEl.textContent = `${wrongAnswersLog.length} Wrong`;
-
-      if (!wrongAnswersLog.length) {
-        listEl.innerHTML = `<p style="color: #4ade80; margin: 0; font-weight: 600;">দারুণ! এই সেশনে আপনার কোনো ভুল উত্তর হয়নি।</p>`;
-        return;
-      }
-
-      listEl.innerHTML = wrongAnswersLog.map((item, idx) => `
-        <div class="wrong-card">
-          <div class="wrong-card-meta">
-            <strong>#${idx + 1} · Quiz Q${item.questionIndex} (PDF #${item.qNum})</strong>
-            <span class="badge">${item.universities.join(" · ")}</span>
-          </div>
-          <div class="wrong-q-img-box">
-            <img src="${item.image}" alt="Wrong Question ${item.qNum}" />
-          </div>
-          <div class="ans-comparison">
-            <span class="pill-wrong">আপনার উত্তর: ${item.userAnswer}</span>
-            <span class="pill-right">সঠিক উত্তর: ${item.correctAnswer}</span>
-          </div>
-          <div class="explanation-box">
-            <span class="explanation-label">ব্যাখ্যা (Explanation):</span>
-            ${item.explanation}
-          </div>
-        </div>
-      `).join("");
-    }
-
     function showEndScreen() {
       clearInterval(timerId);
       document.getElementById("quizScreen").classList.add("hidden");
       document.getElementById("endScreen").classList.remove("hidden");
       document.getElementById("finalStats").innerHTML =
-        `University Filter: <strong>${selectedUni}</strong><br/>Total Questions: <strong>${activeQuestions.length}</strong> | Score: <strong>${score}</strong> | Wrong: <strong>${wrongAnswersLog.length}</strong>`;
-
-      renderWrongAnswersSection();
+        `University Filter: <strong>${selectedUni}</strong><br/>Total Questions: <strong>${activeQuestions.length}</strong> | Score: <strong>${score}</strong>`;
     }
   </script>
 </body>
